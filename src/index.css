@@ -1,0 +1,703 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --pearl-bg: #FFFFFF;
+    --pearl-surface: #F8FAFC;
+    --obsidian-card: #060B16;
+    --obsidian-elevated: #0C1426;
+    --gold-accent: #38BDF8;
+    --gold-light: #BAE6FD;
+    --chrome-silver: #E2E8F0;
+    --nexo-accent-primary: #0284C7;
+    --nexo-accent-secondary: #0EA5E9;
+    --nexo-accent-light: #BAE6FD;
+    --nexo-accent-btn-text: #FFFFFF;
+    --nexo-accent-glow: rgba(14, 165, 233, 0.42);
+    --nexo-accent-border: rgba(56, 189, 248, 0.58);
+    --nexo-secondary-glow: rgba(2, 132, 199, 0.36);
+    --nexo-secondary-border: rgba(14, 165, 233, 0.58);
+  }
+
+  html {
+    font-family: var(--font-sans);
+    scroll-padding-top: 4.5rem;
+    width: 100%;
+    background-color: #FFFFFF;
+    color: #060B16;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #FFFFFF;
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(224, 242, 254, 0.55) 0%, transparent 45%),
+      radial-gradient(circle at 85% 22%, rgba(186, 230, 253, 0.42) 0%, transparent 50%),
+      radial-gradient(circle at 50% 60%, rgba(255, 255, 255, 1) 0%, #FFFFFF 100%);
+    color: #060B16;
+    overflow-x: clip;
+    overflow-y: visible;
+    max-width: 100%;
+    width: 100%;
+    margin: 0;
+    position: relative;
+  }
+
+  #root {
+    max-width: 100%;
+    width: 100%;
+  }
+
+  section[id] {
+    scroll-margin-top: 4.5rem;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* ==========================================================================
+   PALETA DE ALTO CONTRASTE Y TEMAS DE MARCA (PRIMARIO, SECUNDARIO Y TEMPORADA)
+   ========================================================================== */
+
+/* Lienzo Blanco Diamante Vivo iOS 27 con destello cristalino para máxima nitidez de efectos */
+.nexo-pearl-canvas {
+  background-color: #FFFFFF;
+  background-image:
+    radial-gradient(circle at 18% 15%, rgba(224, 242, 254, 0.5) 0%, transparent 52%),
+    radial-gradient(circle at 82% 80%, rgba(186, 230, 253, 0.36) 0%, transparent 52%);
+  color: #060B16;
+}
+
+/* Tarjeta iOS 27 Spatial Obsidian Glass con borde especular de titanio y cian sobre lienzo Blanco Diamante Vivo */
+.nexo-obsidian-card {
+  background:
+    radial-gradient(circle at top right, rgba(56, 189, 248, 0.22), transparent 54%),
+    radial-gradient(circle at bottom left, var(--nexo-secondary-glow), transparent 62%),
+    linear-gradient(160deg, rgba(11, 18, 34, 0.98) 0%, rgba(4, 7, 15, 0.99) 100%);
+  color: #F8FAFC;
+  border: 1px solid rgba(125, 211, 252, 0.42);
+  backdrop-filter: blur(24px) saturate(195%);
+  -webkit-backdrop-filter: blur(24px) saturate(195%);
+  box-shadow:
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.34),
+    inset 0 -1px 1px rgba(56, 189, 248, 0.2),
+    0 20px 44px -10px rgba(2, 132, 199, 0.28),
+    0 10px 24px -8px rgba(6, 11, 22, 0.36);
+}
+
+.nexo-obsidian-card:hover {
+  border-color: #38BDF8;
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.42),
+    inset 0 -1px 1px rgba(56, 189, 248, 0.32),
+    0 24px 50px -10px var(--nexo-accent-glow);
+}
+
+/* Optimización de densidad editorial en móvil para .nexo-obsidian-card (cero espacios muertos) */
+@media (max-width: 639px) {
+  .nexo-obsidian-card {
+    border-radius: 1.25rem;
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.22),
+      inset 0 -1px 1px rgba(56, 189, 248, 0.1),
+      0 10px 24px -8px rgba(4, 9, 20, 0.34);
+  }
+
+  .nexo-obsidian-card h3 {
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+  }
+
+  .nexo-obsidian-card p,
+  .nexo-obsidian-card li {
+    line-height: 1.45;
+  }
+}
+
+/* Placa NFC iOS 27 Spatial Titanium con Bisel Luminoso Cian y Cromo */
+.nexo-nfc-plaque {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at top right, var(--nexo-accent-glow), transparent 52%),
+    radial-gradient(circle at bottom left, var(--nexo-secondary-glow), transparent 56%),
+    linear-gradient(145deg, #0B1426 0%, #040812 100%);
+  color: #F8FAFC;
+  border: 1.5px solid var(--nexo-accent-border);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  box-shadow:
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.32),
+    0 22px 48px -12px rgba(2, 132, 199, 0.32);
+}
+
+.nexo-nfc-plaque::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -140%;
+  width: 110%;
+  height: 100%;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.04) 36%,
+    rgba(186, 230, 253, 0.22) 50%,
+    rgba(255, 255, 255, 0.04) 64%,
+    transparent 80%
+  );
+  transform: skewX(-22deg);
+  transition: left 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.nexo-nfc-plaque:hover {
+  border-color: #38BDF8;
+}
+
+.nexo-nfc-plaque:hover::before {
+  left: 140%;
+}
+
+/* Panel técnico lateral NTAG215 (.details-panel) oculto por defecto con animación slide-in desde la derecha */
+.nexo-nfc-plaque .details-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(100%, 23rem);
+  background: linear-gradient(
+    160deg,
+    rgba(11, 20, 38, 0.98) 0%,
+    rgba(4, 8, 18, 0.99) 100%
+  );
+  border-left: 1.5px solid rgba(56, 189, 248, 0.45);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  box-shadow: -18px 0 42px rgba(2, 6, 23, 0.78);
+  transform: translateX(104%);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    transform 0.38s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.28s ease,
+    visibility 0.38s;
+  z-index: 35;
+}
+
+.nexo-nfc-plaque .details-panel.is-open {
+  transform: translateX(0);
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+/* Botón de acción principal (.nexo-gold-cta) estilo iOS 27 Liquid Glass Cyan & Titanium */
+.nexo-gold-cta {
+  background: linear-gradient(
+    135deg,
+    var(--nexo-accent-primary) 0%,
+    var(--nexo-accent-secondary) 100%
+  );
+  color: var(--nexo-accent-btn-text) !important;
+  border: 1px solid rgba(255, 255, 255, 0.48);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.45),
+    0 8px 22px -4px var(--nexo-accent-glow);
+  font-weight: 800;
+}
+
+.nexo-gold-cta:hover {
+  filter: brightness(1.09);
+  color: var(--nexo-accent-btn-text) !important;
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.58),
+    0 10px 26px -3px var(--nexo-accent-glow);
+}
+
+/* Botón iOS 27 Cromo & Cristal Oscuro con reflejo especular */
+.nexo-chrome-btn {
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.88) 0%, rgba(12, 19, 34, 0.94) 100%);
+  color: #F1F5F9 !important;
+  border: 1px solid rgba(186, 230, 253, 0.32);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.22);
+}
+
+.nexo-chrome-btn:hover {
+  border-color: #38BDF8;
+  color: #E0F2FE !important;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.34),
+    0 6px 18px -4px var(--nexo-secondary-glow);
+}
+
+/* Insignia iOS 27 NFC Glass Pill */
+.nexo-nfc-badge {
+  background: linear-gradient(
+    135deg,
+    var(--nexo-accent-glow) 0%,
+    var(--nexo-secondary-glow) 55%,
+    rgba(9, 16, 32, 0.92) 100%
+  );
+  color: var(--nexo-accent-light) !important;
+  border: 1px solid var(--nexo-accent-border);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25);
+}
+
+/* Contenedor de ícono estilo Squircle iOS 27 Liquid Glass */
+.ios27-icon-squircle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.9rem;
+  background: linear-gradient(
+    145deg,
+    rgba(56, 189, 248, 0.24) 0%,
+    rgba(2, 132, 199, 0.14) 55%,
+    rgba(255, 255, 255, 0.06) 100%
+  );
+  border: 1px solid rgba(125, 211, 252, 0.38);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.32),
+    0 4px 12px -2px rgba(2, 132, 199, 0.28);
+  color: #38BDF8;
+}
+
+/* Utilidades adicionales vinculadas a las variables CSS de Tema de Marca */
+.nexo-brand-gradient-bar {
+  background: linear-gradient(
+    90deg,
+    var(--nexo-accent-primary) 0%,
+    var(--nexo-accent-secondary) 100%
+  );
+}
+
+.nexo-brand-text-primary {
+  color: var(--nexo-accent-primary);
+}
+
+.nexo-brand-border-primary {
+  border-color: var(--nexo-accent-border);
+}
+
+/* ==========================================================================
+   MODO NOCTURNO AMOLED OPCIONAL
+   ========================================================================== */
+html.amoled-theme,
+html.amoled-theme body {
+  background-color: #000000 !important;
+  color: #F8FAFC !important;
+  color-scheme: dark;
+}
+
+html.amoled-theme .bg-\[\#FAF9F6\],
+html.amoled-theme .bg-\[\#F8FAFC\],
+html.amoled-theme .bg-\[\#F1F5F9\] {
+  background-color: #000000 !important;
+}
+
+html.amoled-theme .bg-gradient-to-b.from-white.via-\[\#FAF9F6\].to-\[\#F3F1EC\],
+html.amoled-theme .bg-gradient-to-b.from-white.via-\[\#F8FAFC\].to-\[\#F1F5F9\] {
+  background-image: linear-gradient(to bottom, #000000, #030712, #000000) !important;
+}
+
+html.amoled-theme .parallax-veil-light,
+html.amoled-theme .parallax-veil-white {
+  background-image: linear-gradient(
+    to bottom,
+    #000000 0%,
+    rgba(3, 7, 18, 0.88) 50%,
+    #000000 100%
+  ) !important;
+}
+
+html.amoled-theme .parallax-veil-light-side,
+html.amoled-theme .parallax-veil-white-side {
+  background-image: linear-gradient(
+    to right,
+    rgba(0, 0, 0, 0.94) 0%,
+    transparent 50%,
+    rgba(0, 0, 0, 0.94) 100%
+  ) !important;
+}
+
+html.amoled-theme header.bg-\[\#FAF9F6\]\/95,
+html.amoled-theme header.bg-white\/90,
+html.amoled-theme header.bg-white\/82 {
+  background-color: rgba(0, 0, 0, 0.9) !important;
+  border-color: rgba(56, 189, 248, 0.28) !important;
+}
+
+html.amoled-theme .bg-white {
+  background-color: #070B14 !important;
+  color: #F8FAFC !important;
+}
+
+html.amoled-theme .bg-white\/95,
+html.amoled-theme .bg-white\/90,
+html.amoled-theme .bg-white\/82,
+html.amoled-theme .bg-white\/80,
+html.amoled-theme .bg-white\/78 {
+  background-color: rgba(7, 11, 20, 0.92) !important;
+  color: #F8FAFC !important;
+}
+
+html.amoled-theme .bg-slate-50,
+html.amoled-theme .bg-slate-50\/80,
+html.amoled-theme .bg-slate-50\/70,
+html.amoled-theme .bg-slate-100,
+html.amoled-theme .bg-slate-100\/90,
+html.amoled-theme .bg-slate-100\/80 {
+  background-color: #0C1322 !important;
+  color: #E2E8F0 !important;
+}
+
+html.amoled-theme .text-\[\#0A0F1D\],
+html.amoled-theme .text-\[\#090C12\],
+html.amoled-theme .text-slate-900,
+html.amoled-theme .text-slate-800 {
+  color: #F8FAFC !important;
+}
+
+html.amoled-theme .text-slate-700,
+html.amoled-theme .text-slate-600 {
+  color: #CBD5E1 !important;
+}
+
+html.amoled-theme .text-slate-500 {
+  color: #94A3B8 !important;
+}
+
+html.amoled-theme .border-slate-200,
+html.amoled-theme .border-slate-200\/90,
+html.amoled-theme .border-slate-200\/80,
+html.amoled-theme .border-slate-200\/70,
+html.amoled-theme .border-slate-300,
+html.amoled-theme .border-slate-100 {
+  border-color: #1E293B !important;
+}
+
+html.amoled-theme input:not([type="checkbox"]):not([type="radio"]),
+html.amoled-theme textarea,
+html.amoled-theme select {
+  background-color: #050811 !important;
+  color: #F8FAFC !important;
+  border-color: #1E293B !important;
+}
+
+/* Transiciones ejecutivas ultrarrápidas (<= 150ms) para cero fricción al tacto */
+article,
+section button,
+section a {
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  transition-duration: 150ms;
+}
+
+/* ==========================================================================
+   MODO ACCESIBILIDAD DE ALTO CONTRASTE (CONFIGURABLE DESDE EL PANEL ADMIN)
+   Ajusta automáticamente colores de fondo y texto sin cambiar el tema principal
+   ========================================================================== */
+:root {
+  --hc-canvas-bg: #FFFFFF;
+  --hc-canvas-text: #000000;
+  --hc-card-bg: #030508;
+  --hc-card-text: #FFFFFF;
+  --hc-accent-gold: #38BDF8;
+  --hc-accent-chrome: #F1F5F9;
+}
+
+html.nexo-high-contrast,
+html.nexo-high-contrast body {
+  background-color: var(--hc-canvas-bg) !important;
+  color: var(--hc-canvas-text) !important;
+}
+
+/* Fondos de sección claros ajustados automáticamente al color de fondo de alto contraste */
+html.nexo-high-contrast:not(.amoled-theme) .nexo-pearl-canvas,
+html.nexo-high-contrast:not(.amoled-theme) .bg-\[\#FAF9F6\],
+html.nexo-high-contrast:not(.amoled-theme) .bg-\[\#F8FAFC\],
+html.nexo-high-contrast:not(.amoled-theme) .bg-white {
+  background-color: var(--hc-canvas-bg) !important;
+  color: var(--hc-canvas-text) !important;
+}
+
+html.nexo-high-contrast:not(.amoled-theme) header.bg-\[\#FAF9F6\]\/95 {
+  background-color: var(--hc-canvas-bg) !important;
+  border-bottom: 2px solid var(--hc-canvas-text) !important;
+}
+
+/* Textos sobre lienzo claro ajustados automáticamente para contraste máximo WCAG AAA */
+html.nexo-high-contrast:not(.amoled-theme) .text-\[\#090C12\],
+html.nexo-high-contrast:not(.amoled-theme) .text-\[\#0A0F1D\],
+html.nexo-high-contrast:not(.amoled-theme) .text-\[\#1E293B\],
+html.nexo-high-contrast:not(.amoled-theme) .text-\[\#334155\],
+html.nexo-high-contrast:not(.amoled-theme) .text-slate-600,
+html.nexo-high-contrast:not(.amoled-theme) .text-slate-700,
+html.nexo-high-contrast:not(.amoled-theme) .text-slate-800 {
+  color: var(--hc-canvas-text) !important;
+}
+
+/* Tarjetas Obsidiana y Placas NFC ajustadas automáticamente */
+html.nexo-high-contrast .nexo-obsidian-card {
+  background: var(--hc-card-bg) !important;
+  color: var(--hc-card-text) !important;
+  border-color: var(--hc-accent-chrome) !important;
+}
+
+html.nexo-high-contrast .nexo-nfc-plaque {
+  background: var(--hc-card-bg) !important;
+  color: var(--hc-card-text) !important;
+  border-color: var(--hc-accent-gold) !important;
+}
+
+/* Textos dentro de tarjetas Obsidiana y Placas NFC elevados al contraste máximo */
+html.nexo-high-contrast .nexo-obsidian-card h1,
+html.nexo-high-contrast .nexo-obsidian-card h2,
+html.nexo-high-contrast .nexo-obsidian-card h3,
+html.nexo-high-contrast .nexo-obsidian-card h4,
+html.nexo-high-contrast .nexo-obsidian-card p,
+html.nexo-high-contrast .nexo-obsidian-card li,
+html.nexo-high-contrast .nexo-obsidian-card span:not(.nexo-gold-cta),
+html.nexo-high-contrast .nexo-nfc-plaque h2,
+html.nexo-high-contrast .nexo-nfc-plaque h3,
+html.nexo-high-contrast .nexo-nfc-plaque p,
+html.nexo-high-contrast .nexo-nfc-plaque span:not(.nexo-gold-cta) {
+  color: var(--hc-card-text) !important;
+}
+
+/* Acentos Dorados y Botones de Acción Principal */
+html.nexo-high-contrast .nexo-gold-cta {
+  background: var(--hc-accent-gold) !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+  font-weight: 800 !important;
+}
+
+html.nexo-high-contrast .nexo-gold-cta span,
+html.nexo-high-contrast .nexo-gold-cta svg {
+  color: #000000 !important;
+}
+
+/* Botones de Cromo Metálico e Insignias NFC en Alto Contraste */
+html.nexo-high-contrast .nexo-chrome-btn {
+  background: var(--hc-card-bg) !important;
+  color: var(--hc-card-text) !important;
+  border: 1.5px solid var(--hc-accent-chrome) !important;
+}
+
+html.nexo-high-contrast .nexo-nfc-badge {
+  background: var(--hc-card-bg) !important;
+  color: var(--hc-accent-gold) !important;
+  border: 1.5px solid var(--hc-accent-gold) !important;
+}
+
+html.nexo-high-contrast .nexo-nfc-badge span,
+html.nexo-high-contrast .nexo-nfc-badge svg {
+  color: var(--hc-accent-gold) !important;
+}
+
+/* Opción 1: Bordes reforzados de 2px para máxima delimitación táctil */
+html.nexo-high-contrast.nexo-hc-bold-borders .nexo-obsidian-card,
+html.nexo-high-contrast.nexo-hc-bold-borders .nexo-nfc-plaque,
+html.nexo-high-contrast.nexo-hc-bold-borders .nexo-chrome-btn,
+html.nexo-high-contrast.nexo-hc-bold-borders .nexo-nfc-badge,
+html.nexo-high-contrast.nexo-hc-bold-borders input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+html.nexo-high-contrast.nexo-hc-bold-borders select,
+html.nexo-high-contrast.nexo-hc-bold-borders textarea {
+  border-width: 2px !important;
+}
+
+/* Opción 2: Anillos de enfoque accesibles AAA */
+html.nexo-high-contrast.nexo-hc-focus *:focus-visible {
+  outline: 3px solid var(--hc-accent-gold) !important;
+  outline-offset: 2px !important;
+}
+
+/* ==========================================================================
+   LOGOTIPO OFICIAL NEXO DIGITAL · FILTROS CSS DE CROMO METÁLICO E INTERACCIÓN
+   ========================================================================== */
+
+@keyframes nexo-logo-premium-pulse {
+  0%,
+  100% {
+    transform: translateY(-1px) scale(1);
+    filter: drop-shadow(0 0 0 rgba(56, 189, 248, 0));
+  }
+  50% {
+    transform: translateY(-1.5px) scale(1.018);
+    filter: drop-shadow(0 3px 12px rgba(56, 189, 248, 0.26));
+  }
+}
+
+@keyframes nexo-logo-chrome-ring-pulse {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 1px 2px rgba(255, 255, 255, 0.92),
+      0 0 14px rgba(203, 213, 225, 0.48),
+      0 5px 18px -2px rgba(56, 189, 248, 0.45),
+      0 0 0 1.5px rgba(241, 245, 249, 0.78);
+  }
+  50% {
+    box-shadow:
+      inset 0 1px 3px rgba(255, 255, 255, 1),
+      0 0 22px rgba(226, 232, 240, 0.78),
+      0 8px 26px -1px rgba(56, 189, 248, 0.68),
+      0 0 0 2px rgba(255, 255, 255, 0.96);
+  }
+}
+
+@keyframes nexo-logo-halo-pulse {
+  0%,
+  100% {
+    opacity: 0.78;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.09);
+  }
+}
+
+.nexo-logo-nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  border-radius: 0.875rem;
+  transition:
+    transform 260ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, filter;
+}
+
+.nexo-logo-nav-link:hover,
+.nexo-logo-nav-link:focus-visible {
+  transform: translateY(-1px);
+  animation: nexo-logo-premium-pulse 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.nexo-logo-nav-link:active {
+  animation: none;
+  transform: translateY(0) scale(0.985);
+}
+
+.nexo-logo-nav-link:focus-visible {
+  outline: 2px solid var(--nexo-accent-primary, #38BDF8);
+  outline-offset: 4px;
+}
+
+.nexo-logo-pulse-halo {
+  transition:
+    opacity 280ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nexo-logo-nav-link:hover .nexo-logo-pulse-halo,
+.nexo-logo-nav-link:focus-visible .nexo-logo-pulse-halo,
+.group:hover .nexo-logo-pulse-halo {
+  animation: nexo-logo-halo-pulse 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Marco biselado de cromo metálico con barrido especular sutil */
+.nexo-logo-chrome-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: linear-gradient(
+    145deg,
+    #FFFFFF 0%,
+    #CBD5E1 32%,
+    #38BDF8 68%,
+    #0284C7 100%
+  );
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.75),
+    0 3px 12px -2px rgba(2, 132, 199, 0.36),
+    0 0 0 1px rgba(203, 213, 225, 0.38);
+  transition:
+    box-shadow 280ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 280ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 280ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nexo-logo-chrome-frame::after {
+  content: '';
+  position: absolute;
+  inset: -25%;
+  background: linear-gradient(
+    118deg,
+    transparent 32%,
+    rgba(248, 250, 252, 0.52) 48%,
+    rgba(186, 230, 253, 0.38) 53%,
+    transparent 68%
+  );
+  transform: translateX(-125%) rotate(12deg);
+  transition: transform 560ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.nexo-logo-nav-link:hover .nexo-logo-chrome-frame::after,
+.nexo-logo-nav-link:focus-visible .nexo-logo-chrome-frame::after,
+.nexo-logo-chrome-frame:hover::after {
+  transform: translateX(125%) rotate(12deg);
+}
+
+.nexo-logo-nav-link:hover .nexo-logo-chrome-frame,
+.nexo-logo-nav-link:focus-visible .nexo-logo-chrome-frame,
+.nexo-logo-chrome-frame:hover {
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.92),
+    0 0 16px rgba(203, 213, 225, 0.55),
+    0 6px 20px -2px rgba(56, 189, 248, 0.52),
+    0 0 0 1.5px rgba(241, 245, 249, 0.82);
+  animation: nexo-logo-chrome-ring-pulse 2.2s cubic-bezier(0.4, 0, 0.2, 1)
+    infinite;
+}
+
+/* Filtros CSS de Cromo Metálico en la imagen principal /nexo-logo-official.webp */
+.nexo-logo-chrome-img {
+  filter: contrast(1.04) brightness(1.02) saturate(1.03)
+    drop-shadow(0 1px 2px rgba(9, 12, 18, 0.45));
+  transition:
+    filter 280ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nexo-logo-nav-link:hover .nexo-logo-chrome-img,
+.nexo-logo-nav-link:focus-visible .nexo-logo-chrome-img,
+.nexo-logo-chrome-frame:hover .nexo-logo-chrome-img {
+  filter: brightness(1.13) contrast(1.11) saturate(1.08)
+    drop-shadow(0 0 8px rgba(226, 232, 240, 0.65))
+    drop-shadow(0 2px 10px rgba(56, 189, 248, 0.48));
+  transform: scale(1.045);
+}
+
+.nexo-logo-nav-link:active .nexo-logo-chrome-img {
+  filter: brightness(0.98) contrast(1.14) saturate(1.05);
+  transform: scale(0.99);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

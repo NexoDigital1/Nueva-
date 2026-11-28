@@ -1,0 +1,299 @@
+{
+  "entities": {
+    "BusinessWorkspace": {
+      "title": "BusinessWorkspace",
+      "description": "Espacio de trabajo aislado por negocio y usuario en NEXO AI CORE (Mexicali, B.C.).",
+      "type": "object",
+      "properties": {
+        "businessId": {
+          "type": "string",
+          "description": "Identificador único del negocio.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "UID del propietario autenticado en Firebase Auth.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "description": "Nombre comercial del negocio en Mexicali.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "sector": {
+          "type": "string",
+          "description": "Giro comercial (ej. Gastronomía, Salud Fronteriza, Automotriz, Servicios).",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "colonia": {
+          "type": "string",
+          "description": "Zona o colonia en Mexicali.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "whatsapp": {
+          "type": "string",
+          "description": "Teléfono WhatsApp comercial.",
+          "minLength": 7,
+          "maxLength": 32
+        },
+        "githubRepo": {
+          "type": "string",
+          "description": "Repositorio GitHub vinculado (owner/repo) para sincronización.",
+          "minLength": 0,
+          "maxLength": 180
+        },
+        "dailyAiLimit": {
+          "type": "integer",
+          "description": "Límite diario de ejecuciones de IA asignado al negocio."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca de tiempo de creación del servidor."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca de tiempo de actualización del servidor."
+        }
+      },
+      "required": [
+        "businessId",
+        "ownerUid",
+        "name",
+        "sector",
+        "colonia",
+        "whatsapp",
+        "githubRepo",
+        "dailyAiLimit",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SalesProspect": {
+      "title": "SalesProspect",
+      "description": "Prospecto comercial gestionado y calificado por el agente NEXO SALES.",
+      "type": "object",
+      "properties": {
+        "prospectId": {
+          "type": "string",
+          "description": "ID único del prospecto.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "businessId": {
+          "type": "string",
+          "description": "ID del negocio propietario.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "UID del usuario propietario.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "contactName": {
+          "type": "string",
+          "description": "Nombre del contacto o prospecto.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "businessName": {
+          "type": "string",
+          "description": "Nombre de la empresa o comercio del prospecto.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "sector": {
+          "type": "string",
+          "description": "Sector o giro en Mexicali.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "colonia": {
+          "type": "string",
+          "description": "Colonia o corredor comercial en Mexicali.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "phone": {
+          "type": "string",
+          "description": "WhatsApp o teléfono del prospecto.",
+          "minLength": 7,
+          "maxLength": 32
+        },
+        "notes": {
+          "type": "string",
+          "description": "Necesidad detectada o contexto comercial del prospecto.",
+          "minLength": 2,
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["nuevo", "calificado", "seguimiento", "cerrado"],
+          "description": "Etapa dentro del embudo de NEXO SALES."
+        },
+        "aiScore": {
+          "type": "integer",
+          "description": "Calificación comercial de 0 a 100 calculada por NEXO SALES."
+        },
+        "aiDiagnosis": {
+          "type": "string",
+          "description": "Diagnóstico estratégico de ROI y oportunidad generado por Gemini.",
+          "minLength": 0,
+          "maxLength": 2000
+        },
+        "recommendedSolution": {
+          "type": "string",
+          "description": "Solución NEXO recomendada por el agente.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "nextFollowUpAction": {
+          "type": "string",
+          "description": "Siguiente acción comercial concreta de seguimiento.",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "whatsappScript": {
+          "type": "string",
+          "description": "Guion personalizado de WhatsApp listo para enviar al prospecto.",
+          "minLength": 0,
+          "maxLength": 1500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de creación del servidor."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de última actualización del servidor."
+        }
+      },
+      "required": [
+        "prospectId",
+        "businessId",
+        "ownerUid",
+        "contactName",
+        "businessName",
+        "sector",
+        "colonia",
+        "phone",
+        "notes",
+        "status",
+        "aiScore",
+        "aiDiagnosis",
+        "recommendedSolution",
+        "nextFollowUpAction",
+        "whatsappScript",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AiActivityLog": {
+      "title": "AiActivityLog",
+      "description": "Bitácora auditable de ejecuciones, consumo de IA y errores por negocio en NEXO AI CORE.",
+      "type": "object",
+      "properties": {
+        "logId": {
+          "type": "string",
+          "description": "ID único del registro de actividad.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "businessId": {
+          "type": "string",
+          "description": "ID del negocio asociado.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "UID del usuario que ejecutó la operación.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "moduleId": {
+          "type": "string",
+          "enum": [
+            "nexo-sales",
+            "nexo-marketing",
+            "nexo-app-builder",
+            "nexo-customer-care",
+            "nexo-analytics"
+          ],
+          "description": "Módulo del ecosistema NEXO AI CORE."
+        },
+        "action": {
+          "type": "string",
+          "description": "Acción ejecutada (ej. prospect_qualification, followup_generation).",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "level": {
+          "type": "string",
+          "enum": ["info", "success", "warning", "error"],
+          "description": "Nivel de severidad del evento."
+        },
+        "latencyMs": {
+          "type": "integer",
+          "description": "Tiempo de respuesta en milisegundos."
+        },
+        "tokensEstimated": {
+          "type": "integer",
+          "description": "Estimación de tokens consumidos en la operación."
+        },
+        "detail": {
+          "type": "string",
+          "description": "Detalle técnico o resumen de la operación/error.",
+          "minLength": 1,
+          "maxLength": 1200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de creación del servidor."
+        }
+      },
+      "required": [
+        "logId",
+        "businessId",
+        "ownerUid",
+        "moduleId",
+        "action",
+        "level",
+        "latencyMs",
+        "tokensEstimated",
+        "detail",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/businesses/{businessId}": {
+      "schema": "BusinessWorkspace",
+      "description": "Espacios de trabajo por negocio aislados por usuario autenticado."
+    },
+    "/businesses/{businessId}/prospects/{prospectId}": {
+      "schema": "SalesProspect",
+      "description": "Prospectos captados, calificados y seguidos por NEXO SALES dentro de cada negocio."
+    },
+    "/businesses/{businessId}/activityLogs/{logId}": {
+      "schema": "AiActivityLog",
+      "description": "Registro inmutable de actividades, consumo de IA y errores por negocio."
+    }
+  }
+}

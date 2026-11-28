@@ -1,0 +1,1973 @@
+{
+  "memories": {
+    "escenario_a_taller_mecanico_mxl": {
+      "businessId": "escenario_a_taller_mecanico_mxl",
+      "businessName": "Taller Mecánico & A/C Baja Motors",
+      "contactName": "Ing. Roberto Mendoza",
+      "phoneOrWhatsapp": "686 214 8890",
+      "businessType": "Taller Mecánico y A/C Automotriz",
+      "colonia": "Mexicali, B.C.",
+      "currentDigitalPresence": "Sin presencia digital: no aparece en Google Maps, no tiene catálogo de servicios ni sistema de citas por WhatsApp.",
+      "primaryGoal": "Tengo un taller mecánico en Mexicali y no tengo presencia digital. Solo me llegan clientes que pasan por la calle y quiero atraer más autos para afinaciones, frenos y aire acondicionado.",
+      "detectedProblems": [
+        "Invisibilidad en búsquedas de urgencia (\"taller mecánico cerca de mí\" o \"reparación A/C Mexicali\"): los clientes nuevos terminan en talleres competidores que sí aparecen en Google Maps.",
+        "Falta de confianza inicial por ausencia de paquetes con precios base claros (afinación, frenos, diagnóstico por computadora, carga de A/C).",
+        "Cero retención programada: cuando un auto sale del taller, no existe un registro digital para recordarle su próximo servicio a los 3 o 6 meses."
+      ],
+      "digitizationOpportunities": [
+        "Desplegar Mini App Automotriz con paquetes preventivos y botón de pre-diagnóstico (marca, modelo, año y falla) directo a WhatsApp.",
+        "Posicionar Google Business Profile + Placa Acrílica NFC en recepción para acumular reseñas 5 estrellas verificadas al entregar cada vehículo.",
+        "Activar Mini-CRM en WhatsApp para enviar recordatorios de mantenimiento antes del verano extremo de Mexicali (50°C)."
+      ],
+      "recommendedPackage": "Paquete NEXO NEGOCIO EN CRECIMIENTO — Edición Taller & Servicios",
+      "recommendedModules": [
+        "Módulo A + B: Mini App Comercial Automotriz & Catálogo de Paquetes",
+        "Módulo H: Pre-Filtro de Citas y Falla por WhatsApp",
+        "Módulo C + J: Placa Acrílica NFC NTAG215 + QR de Mostrador y Reseñas 5★",
+        "Módulo D: Alta y Optimización de Google Business Profile Mexicali"
+      ],
+      "scheduledFollowUps": [
+        {
+          "followUpId": "fup-MX0J7ZJU",
+          "businessId": "escenario_a_taller_mecanico_mxl",
+          "businessName": "Taller Mecánico & A/C Baja Motors",
+          "contactName": "Ing. Roberto Mendoza",
+          "phoneOrWhatsapp": "686 214 8890",
+          "scheduledDate": "Mañana",
+          "scheduledTime": "11:00 AM",
+          "channel": "WhatsApp Oficial",
+          "objective": "Presentar demostración funcional de Paquete NEXO NEGOCIO EN CRECIMIENTO — Edición Taller & Servicios para Taller Mecánico & A/C Baja Motors",
+          "status": "confirmado",
+          "createdAt": "2026-11-28T14:55:12.570Z"
+        }
+      ],
+      "demoRequested": true,
+      "saleClosedConfirmed": false,
+      "completedObjectives": [
+        "prospecto_identificado",
+        "necesidad_detectada",
+        "solucion_recomendada",
+        "propuesta_presentada",
+        "prospecto_registrado",
+        "demostracion_solicitada",
+        "seguimiento_programado"
+      ],
+      "currentObjective": "venta_cerrada",
+      "pendingAuthorizations": [],
+      "toolExecutions": [
+        {
+          "id": "tool-catalog-1795877712567-l0ij",
+          "toolName": "getServicesCatalog",
+          "executedAt": "2026-11-28T14:55:12.567Z",
+          "latencyMs": 2,
+          "status": "executed",
+          "requiresAuthorization": false,
+          "args": {
+            "categoryFilter": "Taller Mecánico y A/C Automotriz"
+          },
+          "result": {
+            "packageFlagship": {
+              "name": "NEXO NEGOCIO EN CRECIMIENTO",
+              "authorizedPriceMxn": "$2,950 MXN",
+              "authorizedPriceUsd": "~$160 USD",
+              "commissionRate": "0% comisiones mensuales",
+              "deliveryTime": "5 días hábiles en Mexicali",
+              "includes": [
+                "Mini App Comercial Personalizada iOS 27",
+                "Catálogo Digital 100% Editable con Control de Productos",
+                "Placa Acrílica NFC NTAG215 + Código QR de Mostrador",
+                "Pedidos, Citas y Cotizaciones Directo a tu WhatsApp",
+                "Optimización de Google Business Profile Mexicali"
+              ]
+            },
+            "authorizedModules": [
+              {
+                "id": "mini-apps",
+                "code": "A",
+                "title": "Mini Apps Comerciales"
+              },
+              {
+                "id": "catalogos-digitales",
+                "code": "B",
+                "title": "Catálogos Digitales"
+              },
+              {
+                "id": "nexo-connect",
+                "code": "C",
+                "title": "NEXO CONNECT: QR + NFC"
+              },
+              {
+                "id": "google-business",
+                "code": "D",
+                "title": "Google Business Profile"
+              },
+              {
+                "id": "automatizacion",
+                "code": "E",
+                "title": "Automatización Comercial"
+              },
+              {
+                "id": "inteligencia-artificial",
+                "code": "F",
+                "title": "Inteligencia Artificial Comercial"
+              },
+              {
+                "id": "nexo-borderless",
+                "code": "G",
+                "title": "NEXO BORDERLESS: Bilingüe ES/EN + MXN/USD"
+              },
+              {
+                "id": "nexo-reservas",
+                "code": "H",
+                "title": "NEXO RESERVAS & CITAS EXPRESS"
+              },
+              {
+                "id": "nexo-menu-pickup",
+                "code": "I",
+                "title": "NEXO MENÚ & PICK-UP CACHANILLA"
+              },
+              {
+                "id": "nexo-lealtad-resenas",
+                "code": "J",
+                "title": "NEXO LEALTAD & RESEÑAS 5 ESTRELLAS"
+              },
+              {
+                "id": "nexo-ads-launchpad",
+                "code": "K",
+                "title": "NEXO ADS LAUNCHPAD: Tráfico Local"
+              },
+              {
+                "id": "nexo-b2b-industrial",
+                "code": "L",
+                "title": "NEXO B2B & PROVEEDURÍA INDUSTRIAL"
+              }
+            ],
+            "totalAuthorizedModules": 12
+          }
+        },
+        {
+          "id": "tool-analyze-1795877712568-9cdc",
+          "toolName": "analyzeBusiness",
+          "executedAt": "2026-11-28T14:55:12.568Z",
+          "latencyMs": 4,
+          "status": "executed",
+          "requiresAuthorization": false,
+          "args": {
+            "businessType": "Taller Mecánico y A/C Automotriz",
+            "businessName": "Taller Mecánico & A/C Baja Motors",
+            "currentDigitalPresence": "Sin presencia digital: no aparece en Google Maps, no tiene catálogo de servicios ni sistema de citas por WhatsApp."
+          },
+          "result": {
+            "businessType": "Taller Mecánico y Refrigeración Automotriz",
+            "businessName": "Taller Mecánico & A/C Baja Motors",
+            "digitalPresenceDiagnosis": "Sin presencia digital: no aparece en Google Maps, no tiene catálogo de servicios ni sistema de citas por WhatsApp.",
+            "salesProblemsDetected": [
+              "Invisibilidad en búsquedas de urgencia (\"taller mecánico cerca de mí\" o \"reparación A/C Mexicali\"): los clientes nuevos terminan en talleres competidores que sí aparecen en Google Maps.",
+              "Falta de confianza inicial por ausencia de paquetes con precios base claros (afinación, frenos, diagnóstico por computadora, carga de A/C).",
+              "Cero retención programada: cuando un auto sale del taller, no existe un registro digital para recordarle su próximo servicio a los 3 o 6 meses."
+            ],
+            "digitizationOpportunities": [
+              "Desplegar Mini App Automotriz con paquetes preventivos y botón de pre-diagnóstico (marca, modelo, año y falla) directo a WhatsApp.",
+              "Posicionar Google Business Profile + Placa Acrílica NFC en recepción para acumular reseñas 5 estrellas verificadas al entregar cada vehículo.",
+              "Activar Mini-CRM en WhatsApp para enviar recordatorios de mantenimiento antes del verano extremo de Mexicali (50°C)."
+            ],
+            "recommendedArchitectureSummary": "Paquete NEXO NEGOCIO EN CRECIMIENTO ($2,950 MXN) integrando Módulo A (Mini App Automotriz), Módulo D (Google Business Profile), Módulo C/J (Placa NFC de Recepción y Reseñas 5★) y Módulo H (Recepción de Citas con datos del auto a WhatsApp).",
+            "mexicaliMarketFactor": "En Mexicali el parque vehicular requiere mantenimiento intensivo por temperaturas de hasta 50°C; con solo 3 a 4 servicios preventivos captados por Google Maps y WhatsApp se recupera el 100% de la inversión."
+          }
+        },
+        {
+          "id": "tool-mkt-1795877712568-xpem",
+          "toolName": "createMarketingPlan",
+          "executedAt": "2026-11-28T14:55:12.568Z",
+          "latencyMs": 3,
+          "status": "executed",
+          "requiresAuthorization": false,
+          "args": {
+            "businessType": "Taller Mecánico y A/C Automotriz",
+            "primaryGoal": "Tengo un taller mecánico en Mexicali y no tengo presencia digital. Solo me llegan clientes que pasan por la calle y quiero atraer más autos para afinaciones, frenos y aire acondicionado."
+          },
+          "result": {
+            "planId": "MKT-TALLER-MX0J7ZJS",
+            "businessType": "Taller Mecánico y Refrigeración Automotriz",
+            "hookOffer": "Oferta Gancho de Entrada: \"Check-Up Preventivo de 15 Puntos + Escaneo Digital al Agendar desde nuestra Mini App\".",
+            "averageTicketStrategy": "Empaquetar reparaciones sueltas en 3 Paquetes de Mantenimiento (Básico, Verano A/C 50°C y Mayor con Frenos) para elevar el ticket promedio un +35%.",
+            "nfcQrCounterStrategy": "Colocar Placa Acrílica NFC en el mostrador de entrega de llaves: al recoger su auto funcionando, el cliente acerca su celular 1 segundo y publica su reseña 5 estrellas en Google Maps.",
+            "whatsappRetentionFlow": "Etiquetar cada vehículo por mes de servicio en WhatsApp para disparar recordatorio automático a los 90 días (\"Toca aquí para agendar tu revisión trimestral con 10% de descuento\").",
+            "localTrafficAction": "Optimización geolocalizada en Google Maps para corredores de alta densidad en Mexicali (Blvd. Lázaro Cárdenas, López Mateos, Anáhuac e Industrial)."
+          }
+        },
+        {
+          "id": "tool-proposal-1795877712568-r9l5",
+          "toolName": "generateProposal",
+          "executedAt": "2026-11-28T14:55:12.568Z",
+          "latencyMs": 4,
+          "status": "executed",
+          "requiresAuthorization": false,
+          "args": {
+            "businessName": "Taller Mecánico & A/C Baja Motors",
+            "businessType": "Taller Mecánico y A/C Automotriz"
+          },
+          "result": {
+            "proposalId": "PROP-NEXO-MXL-MX0J7ZJS",
+            "createdAt": "2026-11-28T14:55:12.568Z",
+            "businessName": "Taller Mecánico & A/C Baja Motors",
+            "businessType": "Taller Mecánico y Refrigeración Automotriz",
+            "recommendedPackageName": "Paquete NEXO NEGOCIO EN CRECIMIENTO — Edición Taller & Servicios",
+            "authorizedInvestmentMxn": "$2,950 MXN (Pago único · 0% comisiones mensuales)",
+            "authorizedInvestmentUsd": "~$160 USD",
+            "deliveryDays": "5 días hábiles llave en mano en Mexicali",
+            "includedServices": [
+              {
+                "code": "Módulo A + B",
+                "title": "Mini App Comercial Automotriz & Catálogo de Paquetes",
+                "purpose": "Exhibir servicios, garantías y precios base sin instalar aplicaciones."
+              },
+              {
+                "code": "Módulo H",
+                "title": "Pre-Filtro de Citas y Falla por WhatsApp",
+                "purpose": "Recibir marca, modelo, año, síntoma y horario deseado listo en tu WhatsApp."
+              },
+              {
+                "code": "Módulo C + J",
+                "title": "Placa Acrílica NFC NTAG215 + QR de Mostrador y Reseñas 5★",
+                "purpose": "Convertir cada entrega de auto en reseñas 5 estrellas en Google Maps."
+              },
+              {
+                "code": "Módulo D",
+                "title": "Alta y Optimización de Google Business Profile Mexicali",
+                "purpose": "Aparecer cuando conductores busquen taller mecánico o A/C en tu zona."
+              }
+            ],
+            "estimatedRoiMexicali": "Recuperación total en 12 a 18 días (con solo 3 a 4 servicios preventivos o cargas de A/C captados por la plataforma).",
+            "nextStepCallToAction": "Autorizar el registro del taller y agendar una demostración de 10 minutos con tu propia Mini App automotriz."
+          }
+        },
+        {
+          "id": "tool-reglead-exec-1795877712570",
+          "toolName": "registerLead",
+          "executedAt": "2026-11-28T14:55:12.570Z",
+          "latencyMs": 5,
+          "status": "executed",
+          "requiresAuthorization": true,
+          "authorizedByUser": true,
+          "args": {
+            "businessName": "Taller Mecánico & A/C Baja Motors",
+            "contactName": "Ing. Roberto Mendoza",
+            "businessType": "Taller Mecánico y A/C Automotriz",
+            "phoneOrWhatsapp": "686 214 8890"
+          },
+          "result": {
+            "ok": true,
+            "leadId": "lead-agent-1795877712568",
+            "storedInBackendCrm": true,
+            "businessId": "escenario_a_taller_mecanico_mxl",
+            "status": "nuevo"
+          }
+        },
+        {
+          "id": "tool-followup-exec-1795877712570",
+          "toolName": "scheduleFollowUp",
+          "executedAt": "2026-11-28T14:55:12.570Z",
+          "latencyMs": 4,
+          "status": "executed",
+          "requiresAuthorization": true,
+          "authorizedByUser": true,
+          "args": {
+            "businessName": "Taller Mecánico & A/C Baja Motors",
+            "scheduledDate": "Mañana",
+            "scheduledTime": "11:00 AM",
+            "channel": "WhatsApp Oficial",
+            "objective": "Presentar demostración funcional de Paquete NEXO NEGOCIO EN CRECIMIENTO — Edición Taller & Servicios para Taller Mecánico & A/C Baja Motors"
+          },
+          "result": {
+            "followUpId": "fup-MX0J7ZJU",
+            "businessId": "escenario_a_taller_mecanico_mxl",
+            "businessName": "Taller Mecánico & A/C Baja Motors",
+            "contactName": "Ing. Roberto Mendoza",
+            "phoneOrWhatsapp": "686 214 8890",
+            "scheduledDate": "Mañana",
+            "scheduledTime": "11:00 AM",
+            "channel": "WhatsApp Oficial",
+            "objective": "Presentar demostración funcional de Paquete NEXO NEGOCIO EN CRECIMIENTO — Edición Taller & Servicios para Taller Mecánico & A/C Baja Motors",
+            "status": "confirmado",
+            "createdAt": "2026-11-28T14:55:12.570Z"
+          }
+        },
+        {
+          "id": "tool-status-1795877712570-u5yv",
+          "toolName": "getLeadStatus",
+          "executedAt": "2026-11-28T14:55:12.570Z",
+          "latencyMs": 2,
+          "status": "executed",
+          "requiresAuthorization": false,
+          "args": {
+            "businessId": "escenario_a_taller_mecanico_mxl"
+          },
+          "result": {
+            "businessId": "escenario_a_taller_mecanico_mxl",
+            "businessName": "Taller Mecánico & A/C Baja Motors",
+            "businessType": "Taller Mecánico y A/C Automotriz",
+            "isLeadRegisteredInCrm": true,
+            "registeredLeadId": "lead-agent-1795877712568",
+            "crmLeadStatus": "nuevo",
+            "hasActiveAnalysis": true,
+            "hasActiveProposal": true,
+            "proposalId": "PROP-NEXO-MXL-MX0J7ZJS",
+            "hasActiveMarketingPlan": true,
+            "scheduledFollowUpsCount": 1,
+            "pendingAuthorizationsCount": 0,
+            "completedObjectivesCount": 7,
+            "completedObjectives": [
+              "prospecto_identificado",
+              "necesidad_detectada",
+              "solucion_recomendada",
+              "propuesta_presentada",
+              "prospecto_registrado",
+              "demostracion_solicitada",
+              "seguimiento_programado"
+            ],
+            "currentObjective": "venta_cerrada",
+            "saleClosedConfirmed": false
+          }
+        }
+      ],
+      "updatedAt": "2026-11-28T14:55:12.570Z",
+      "latestAnalysis": {
+        "businessType": "Taller Mecánico y Refrigeración Automotriz",
+        "businessName": "Taller Mecánico & A/C Baja Motors",
+        "digitalPresenceDiagnosis": "Sin presencia digital: no aparece en Google Maps, no tiene catálogo de servicios ni sistema de citas por WhatsApp.",
+        "salesProblemsDetected": [
+          "Invisibilidad en búsquedas de urgencia (\"taller mecánico cerca de mí\" o \"reparación A/C Mexicali\"): los clientes nuevos terminan en talleres competidores que sí aparecen en Google Maps.",
+          "Falta de confianza inicial por ausencia de paquetes con precios base claros (afinación, frenos, diagnóstico por computadora, carga de A/C).",
+          "Cero retención programada: cuando un auto sale del taller, no existe un registro digital para recordarle su próximo servicio a los 3 o 6 meses."
+        ],
+        "digitizationOpportunities": [
+          "Desplegar Mini App Automotriz con paquetes preventivos y botón de pre-diagnóstico (marca, modelo, año y falla) directo a WhatsApp.",
+          "Posicionar Google Business Profile + Placa Acrílica NFC en recepción para acumular reseñas 5 estrellas verificadas al entregar cada vehículo.",
+          "Activar Mini-CRM en WhatsApp para enviar recordatorios de mantenimiento antes del verano extremo de Mexicali (50°C)."
+        ],
+        "recommendedArchitectureSummary": "Paquete NEXO NEGOCIO EN CRECIMIENTO ($2,950 MXN) integrando Módulo A (Mini App Automotriz), Módulo D (Google Business Profile), Módulo C/J (Placa NFC de Recepción y Reseñas 5★) y Módulo H (Recepción de Citas con datos del auto a WhatsApp).",
+        "mexicaliMarketFactor": "En Mexicali el parque vehicular requiere mantenimiento intensivo por temperaturas de hasta 50°C; con solo 3 a 4 servicios preventivos captados por Google Maps y WhatsApp se recupera el 100% de la inversión."
+      },
+      "latestMarketingPlan": {
+        "planId": "MKT-TALLER-MX0J7ZJS",
+        "businessType": "Taller Mecánico y Refrigeración Automotriz",
+        "hookOffer": "Oferta Gancho de Entrada: \"Check-Up Preventivo de 15 Puntos + Escaneo Digital al Agendar desde nuestra Mini App\".",
+        "averageTicketStrategy": "Empaquetar reparaciones sueltas en 3 Paquetes de Mantenimiento (Básico, Verano A/C 50°C y Mayor con Frenos) para elevar el ticket promedio un +35%.",
+        "nfcQrCounterStrategy": "Colocar Placa Acrílica NFC en el mostrador de entrega de llaves: al recoger su auto funcionando, el cliente acerca su celular 1 segundo y publica su reseña 5 estrellas en Google Maps.",
+        "whatsappRetentionFlow": "Etiquetar cada vehículo por mes de servicio en WhatsApp para disparar recordatorio automático a los 90 días (\"Toca aquí para agendar tu revisión trimestral con 10% de descuento\").",
+        "localTrafficAction": "Optimización geolocalizada en Google Maps para corredores de alta densidad en Mexicali (Blvd. Lázaro Cárdenas, López Mateos, Anáhuac e Industrial)."
+      },
+      "latestProposal": {
+        "proposalId": "PROP-NEXO-MXL-MX0J7ZJS",
+        "createdAt": "2026-11-28T14:55:12.568Z",
+        "businessName": "Taller Mecánico & A/C Baja Motors",
+        "businessType": "Taller Mecánico y Refrigeración Automotriz",
+        "recommendedPackageName": "Paquete NEXO NEGOCIO EN CRECIMIENTO — Edición Taller & Servicios",
+        "authorizedInvestmentMxn": "$2,950 MXN (Pago único · 0% comisiones mensuales)",
+        "authorizedInvestmentUsd": "~$160 USD",
+        "deliveryDays": "5 días hábiles llave en mano en Mexicali",
+        "includedServices": [
+          {
+            "code": "Módulo A + B",
+            "title": "Mini App Comercial Automotriz & Catálogo de Paquetes",
+            "purpose": "Exhibir servicios, garantías y precios base sin instalar aplicaciones."
+          },
+          {
+            "code": "Módulo H",
+            "title": "Pre-Filtro de Citas y Falla por WhatsApp",
+            "purpose": "Recibir marca, modelo, año, síntoma y horario deseado listo en tu WhatsApp."
+          },
+          {
+            "code": "Módulo C + J",
+            "title": "Placa Acrílica NFC NTAG215 + QR de Mostrador y Reseñas 5★",
+            "purpose": "Convertir cada entrega de auto en reseñas 5 estrellas en Google Maps."
+          },
+          {
+            "code": "Módulo D",
+            "title": "Alta y Optimización de Google Business Profile Mexicali",
+            "purpose": "Aparecer cuando conductores busquen taller mecánico o A/C en tu zona."
+          }
+        ],
+        "estimatedRoiMexicali": "Recuperación total en 12 a 18 días (con solo 3 a 4 servicios preventivos o cargas de A/C captados por la plataforma).",
+        "nextStepCallToAction": "Autorizar el registro del taller y agendar una demostración de 10 minutos con tu propia Mini App automotriz."
+      },
+      "registeredLeadId": "lead-agent-1795877712568"
+    },
+    "escenario_b_restaurante_pickup_mxl": {
+      "businessId": "escenario_b_restaurante_pickup_mxl",
+      "businessName": "Asadero & Taquería El Brasero Cachanilla",
+      "contactName": "Chef Mariana López",
+      "phoneOrWhatsapp": "686 349 1120",
+      "businessType": "Restaurante y Gastronomía Pick-Up",
+      "colonia": "Mexicali, B.C.",
+      "currentDigitalPresence": "Recibe pedidos por mensajes sueltos en WhatsApp y pierde 30% de margen en aplicaciones de reparto.",
+      "primaryGoal": "Tengo un restaurante en Mexicali y quiero aumentar mis pedidos a domicilio y Pick-Up sin que las aplicaciones de reparto se queden con el 30% de comisión ni perder tiempo contestando el menú uno por uno.",
+      "detectedProblems": [
+        "Fuga de hasta 30% de utilidad en comisiones de plataformas externas o pérdida de clientes que abandonan cuando el WhatsApp tarda en contestar en hora pico.",
+        "Ticket promedio estancado porque el cajero o mesero olvida ofrecer bebidas, postres o porciones extra en cada orden.",
+        "Fricción en pedidos para recoger (Pick-Up): con el clima de Mexicali, el cliente quiere pedir en 20 segundos desde su auto u oficina y recoger sin hacer fila."
+      ],
+      "digitizationOpportunities": [
+        "Activar Menú Digital Interactivo con modificadores de Upselling automático (bebidas, extras, combos) que envían la comanda exacta a cocina por WhatsApp con 0% comisión.",
+        "Colocar Placas NFC en mesas/caja y stickers QR en bolsas de entrega para migrar clientes de apps externas hacia pedidos directos.",
+        "Implementar carril Pick-Up Cachanilla (\"Pide en ruta y recoge en mostrador o auto sin espera\")."
+      ],
+      "recommendedPackage": "Paquete NEXO NEGOCIO EN CRECIMIENTO — Edición Restaurante & Pick-Up",
+      "recommendedModules": [
+        "Módulo I: NEXO Menú Digital & Pick-Up Cachanilla (0% Comisión)",
+        "Módulo E: Comanda Directa al WhatsApp de Cocina / Caja",
+        "Módulo C + J: Placa Acrílica NFC de Mostrador + Filtro de Reseñas 5★",
+        "Módulo B: Panel Autoadministrable de Platillos y Precios MXN/USD"
+      ],
+      "scheduledFollowUps": [
+        {
+          "followUpId": "fup-MX0J7ZKN",
+          "businessId": "escenario_b_restaurante_pickup_mxl",
+          "businessName": "Asadero & Taquería El Brasero Cachanilla",
+          "contactName": "Chef Mariana López",
+          "phoneOrWhatsapp": "686 349 1120",
+          "scheduledDate": "Mañana",
+          "scheduledTime": "11:00 AM",
+          "channel": "WhatsApp Oficial",
+          "objective": "Presentar demostración funcional de Paquete NEXO NEGOCIO EN CRECIMIENTO — Edición Restaurante & Pick-Up para Asadero & Taquería El Brasero Cachanilla",
+          "status": "confirmado",
+          "createdAt": "2026-11-28T14:55:12.599Z"
+        }
+      ],
+      "demoRequested": true,
+      "saleClosedConfirmed": false,
+      "completedObjectives": [
+        "prospecto_identificado",
+        "necesidad_detectada",
+        "solucion_recomendada",
+        "propuesta_presentada",
+        "prospecto_registrado",
+        "demostracion_solicitada",
+        "seguimiento_programado"
+      ],
+      "currentObjective": "venta_cerrada",
+      "pendingAuthorizations": [],
+      "toolExecutions": [
+        {
+          "id": "tool-catalog-1795877712598-pey0",
+          "toolName": "getServicesCatalog",
+          "executedAt": "2026-11-28T14:55:12.598Z",
+          "latencyMs": 2,
+          "status": "executed",
+          "requiresAuthorization": false,
+          "args": {
+            "categoryFilter": "Restaurante y Gastronomía Pick-Up"
+          },
+          "result": {
+            "packageFlagship": {
+              "name": "NEXO NEGOCIO EN CRECIMIENTO",
+              "authorizedPriceMxn": "$2,950 MXN",
+              "authorizedPriceUsd": "~$160 USD",
+              "commissionRate": "0% comisiones mensuales",
+              "deliveryTime": "5 días hábiles en Mexicali",
+              "includes": [
+                "Mini App Comercial Personalizada iOS 27",
+                "Catálogo Digital 100% Editable con Control de Productos",
+                "Placa Acrílica NFC NTAG215 + Código QR de Mostrador",
+                "Pedidos, Citas y Cotizaciones Directo a tu WhatsApp",
+                "Optimización de Google Business Profile Mexicali"
+              ]
+            },
+            "authorizedModules": [
+              {
+                "id": "mini-apps",
+                "code": "A",
+                "title": "Mini Apps Comerciales"
+              },
+              {
+                "id": "catalogos-digitales",
+                "code": "B",
+                "title": "Catálogos Digitales"
+              },
+              {
+                "id": "nexo-connect",
+                "code": "C",
+                "title": "NEXO CONNECT: QR + NFC"
+              },
+              {
+                "id": "google-business",
+                "code": "D",
+                "title": "Google Business Profile"
+              },
+              {
+                "id": "automatizacion",
+                "code": "E",
+                "title": "Automatización Comercial"
+              },
+              {
+                "id": "inteligencia-artificial",
+                "code": "F",
+                "title": "Inteligencia Artificial Comercial"
+              },
+              {
+                "id": "nexo-borderless",
+                "code": "G",
+                "title": "NEXO BORDERLESS: Bilingüe ES/EN + MXN/USD"
+              },
+              {
+                "id": "nexo-reservas",
+                "code": "H",
+                "title": "NEXO RESERVAS & CITAS EXPRESS"
+              },
+              {
+                "id": "nexo-menu-pickup",
+                "code": "I",
+                "title": "NEXO MENÚ & PICK-UP CACHANILLA"
+              },
+              {
+                "id": "nexo-lealtad-resenas",
+                "code": "J",
+                "title": "NEXO LEALTAD & RESEÑAS 5 ESTRELLAS"
+              },
+              {
+                "id": "nexo-ads-launchpad",
+                "code": "K",
+                "title": "NEXO ADS LAUNCHPAD: Tráfico Local"
+              },
+              {
+                "id": "nexo-b2b-industrial",
+                "code": "L",
+                "title": "NEXO B2B & PROVEEDURÍA INDUSTRIAL"
+              }
+            ],
+            "totalAuthorizedModules": 12
+          }
+        },
+        {
+          "id": "tool-analyze-1795877712598-8cmr",
+          "toolName": "analyzeBusiness",
+          "executedAt": "2026-11-28T14:55:12.598Z",
+          "latencyMs": 4,
+          "status": "executed",
+          "requiresAuthorization": false,
+          "args": {
+            "businessType": "Restaurante y Gastronomía Pick-Up",
+            "businessName": "Asadero & Taquería El Brasero Cachanilla",
+            "currentDigitalPresence": "Recibe pedidos por mensajes sueltos en WhatsApp y pierde 30% de margen en aplicaciones de reparto."
+          },
+          "result": {
+            "businessType": "Restaurante / Gastronomía & Pick-Up",
+            "businessName": "Asadero & Taquería El Brasero Cachanilla",
+            "digitalPresenceDiagnosis": "Recibe pedidos por mensajes sueltos en WhatsApp y pierde 30% de margen en aplicaciones de reparto.",
+            "salesProblemsDetected": [
+              "Fuga de hasta 30% de utilidad en comisiones de plataformas externas o pérdida de clientes que abandonan cuando el WhatsApp tarda en contestar en hora pico.",
+              "Ticket promedio estancado porque el cajero o mesero olvida ofrecer bebidas, postres o porciones extra en cada orden.",
+              "Fricción en pedidos para recoger (Pick-Up): con el clima de Mexicali, el cliente quiere pedir en 20 segundos desde su auto u oficina y recoger sin hacer fila."
+            ],
+            "digitizationOpportunities": [
+              "Activar Menú Digital Interactivo con modificadores de Upselling automático (bebidas, extras, combos) que envían la comanda exacta a cocina por WhatsApp con 0% comisión.",
+              "Colocar Placas NFC en mesas/caja y stickers QR en bolsas de entrega para migrar clientes de apps externas hacia pedidos directos.",
+              "Implementar carril Pick-Up Cachanilla (\"Pide en ruta y recoge en mostrador o auto sin espera\")."
+            ],
+            "recommendedArchitectureSummary": "Paquete NEXO NEGOCIO EN CRECIMIENTO ($2,950 MXN) con Módulo I (NEXO Menú & Pick-Up Cachanilla 0% Comisión), Módulo E (Comanda Estructurada a WhatsApp) y Módulo C/J (Placas NFC en Mesas + Filtro Inteligente de Reseñas).",
+            "mexicaliMarketFactor": "En Mexicali el servicio Pick-Up (recoger sin bajarse al calor) y el ahorro del 30% de comisión permiten recuperar la inversión en la primera quincena."
+          }
+        },
+        {
+          "id": "tool-mkt-1795877712598-gtk1",
+          "toolName": "createMarketingPlan",
+          "executedAt": "2026-11-28T14:55:12.598Z",
+          "latencyMs": 3,
+          "status": "executed",
+          "requiresAuthorization": false,
+          "args": {
+            "businessType": "Restaurante y Gastronomía Pick-Up",
+            "primaryGoal": "Tengo un restaurante en Mexicali y quiero aumentar mis pedidos a domicilio y Pick-Up sin que las aplicaciones de reparto se queden con el 30% de comisión ni perder tiempo contestando el menú uno por uno."
+          },
+          "result": {
+            "planId": "MKT-REST-MX0J7ZKM",
+            "businessType": "Restaurante / Gastronomía & Pick-Up",
+            "hookOffer": "Oferta Gancho en Empaques y Redes: \"Haz tu pedido directo en nuestra Mini App sin comisiones y recibe Bebida Grande o Entrada de Cortesía en tu primer Pick-Up\".",
+            "averageTicketStrategy": "Ingeniería de Menú con Upsell Automático: al seleccionar cualquier platillo, sugerir en 1 toque \"+$35 Bebida Fría Grande\" o \"+$45 Extra Proteína/Queso\", subiendo el ticket +28%.",
+            "nfcQrCounterStrategy": "Placas NFC en mesas y mostrador + Sticker QR en cada bolsa de reparto para que el comensal guarde el menú directo en su celular.",
+            "whatsappRetentionFlow": "Difusión segmentada los jueves y viernes a las 12:30 PM y 6:30 PM con el \"Combo Fin de Semana\" listo para ordenar en 1 clic.",
+            "localTrafficAction": "Domina \"restaurantes cerca de mí\" en Google Maps con fotos de alto antojo y reseñas 5★ captadas en mesa con la placa NFC."
+          }
+        },
+        {
+          "id": "tool-proposal-1795877712598-6cc7",
+          "toolName": "generateProposal",
+          "executedAt": "2026-11-28T14:55:12.598Z",
+          "latencyMs": 4,
+          "status": "executed",
+          "requiresAuthorization": false,
+          "args": {
+            "businessName": "Asadero & Taquería El Brasero Cachanilla",
+            "businessType": "Restaurante y Gastronomía Pick-Up"
+          },
+          "result": {
+            "proposalId": "PROP-NEXO-MXL-MX0J7ZKM",
+            "createdAt": "2026-11-28T14:55:12.598Z",
+            "businessName": "Asadero & Taquería El Brasero Cachanilla",
+            "businessType": "Restaurante / Gastronomía & Pick-Up",
+            "recommendedPackageName": "Paquete NEXO NEGOCIO EN CRECIMIENTO — Edición Restaurante & Pick-Up",
+            "authorizedInvestmentMxn": "$2,950 MXN (Pago único · 0% comisiones por pedido)",
+            "authorizedInvestmentUsd": "~$160 USD",
+            "deliveryDays": "5 días hábiles llave en mano en Mexicali",
+            "includedServices": [
+              {
+                "code": "Módulo I",
+                "title": "NEXO Menú Digital & Pick-Up Cachanilla (0% Comisión)",
+                "purpose": "Menú visual con carrito, modificadores de extras y cálculo automático del total."
+              },
+              {
+                "code": "Módulo E",
+                "title": "Comanda Directa al WhatsApp de Cocina / Caja",
+                "purpose": "Recibir platillos, extras, hora de recolección o dirección GPS sin errores."
+              },
+              {
+                "code": "Módulo C + J",
+                "title": "Placa Acrílica NFC de Mostrador + Filtro de Reseñas 5★",
+                "purpose": "Captar reseñas 5 estrellas en Google Maps y buzón privado de gerencia."
+              },
+              {
+                "code": "Módulo B",
+                "title": "Panel Autoadministrable de Platillos y Precios MXN/USD",
+                "purpose": "Actualizar precios, combos del día o platillos agotados en segundos."
+              }
+            ],
+            "estimatedRoiMexicali": "Recuperación en 10 a 15 días ahorrando el 30% de comisiones de apps y elevando +28% el ticket promedio.",
+            "nextStepCallToAction": "Autorizar el registro del restaurante y programar la demostración de tu Menú Pick-Up funcionando en vivo."
+          }
+        },
+        {
+          "id": "tool-reglead-exec-1795877712599",
+          "toolName": "registerLead",
+          "executedAt": "2026-11-28T14:55:12.599Z",
+          "latencyMs": 5,
+          "status": "executed",
+          "requiresAuthorization": true,
+          "authorizedByUser": true,
+          "args": {
+            "businessName": "Asadero & Taquería El Brasero Cachanilla",
+            "contactName": "Chef Mariana López",
+            "businessType": "Restaurante y Gastronomía Pick-Up",
+            "phoneOrWhatsapp": "686 349 1120"
+          },
+          "result": {
+            "ok": true,
+            "leadId": "lead-agent-1795877712598",
+            "storedInBackendCrm": true,
+            "businessId": "escenario_b_restaurante_pickup_mxl",
+            "status": "nuevo"
+          }
+        },
+        {
+          "id": "tool-followup-exec-1795877712599",
+          "toolName": "scheduleFollowUp",
+          "executedAt": "2026-11-28T14:55:12.599Z",
+          "latencyMs": 4,
+          "status": "executed",
+          "requiresAuthorization": true,
+          "authorizedByUser": true,
+          "args": {
+            "businessName": "Asadero & Taquería El Brasero Cachanilla",
+            "scheduledDate": "Mañana",
+            "scheduledTime": "11:00 AM",
+            "channel": "WhatsApp Oficial",
+            "objective": "Presentar demostración funcional de Paquete NEXO NEGOCIO EN CRECIMIENTO — Edición Restaurante & Pick-Up para Asadero & Taquería El Brasero Cachanilla"
+          },
+          "result": {
+            "followUpId": "fup-MX0J7ZKN",
+            "businessId": "escenario_b_restaurante_pickup_mxl",
+            "businessName": "Asadero & Taquería El Brasero Cachanilla",
+            "contactName": "Chef Mariana López",
+            "phoneOrWhatsapp": "686 349 1120",
+            "scheduledDate": "Mañana",
+            "scheduledTime": "11:00 AM",
+            "channel": "WhatsApp Oficial",
+            "objective": "Presentar demostración funcional de Paquete NEXO NEGOCIO EN CRECIMIENTO — Edición Restaurante & Pick-Up para Asadero & Taquería El Brasero Cachanilla",
+            "status": "confirmado",
+            "createdAt": "2026-11-28T14:55:12.599Z"
+          }
+        },
+        {
+          "id": "tool-status-1795877712599-ujz2",
+          "toolName": "getLeadStatus",
+          "executedAt": "2026-11-28T14:55:12.599Z",
+          "latencyMs": 2,
+          "status": "executed",
+          "requiresAuthorization": false,
+          "args": {
+            "businessId": "escenario_b_restaurante_pickup_mxl"
+          },
+          "result": {
+            "businessId": "escenario_b_restaurante_pickup_mxl",
+            "businessName": "Asadero & Taquería El Brasero Cachanilla",
+            "businessType": "Restaurante y Gastronomía Pick-Up",
+            "isLeadRegisteredInCrm": true,
+            "registeredLeadId": "lead-agent-1795877712598",
+            "crmLeadStatus": "nuevo",
+            "hasActiveAnalysis": true,
+            "hasActiveProposal": true,
+            "proposalId": "PROP-NEXO-MXL-MX0J7ZKM",
+            "hasActiveMarketingPlan": true,
+            "scheduledFollowUpsCount": 1,
+            "pendingAuthorizationsCount": 0,
+            "completedObjectivesCount": 7,
+            "completedObjectives": [
+              "prospecto_identificado",
+              "necesidad_detectada",
+              "solucion_recomendada",
+              "propuesta_presentada",
+              "prospecto_registrado",
+              "demostracion_solicitada",
+              "seguimiento_programado"
+            ],
+            "currentObjective": "venta_cerrada",
+            "saleClosedConfirmed": false
+          }
+        }
+      ],
+      "updatedAt": "2026-11-28T14:55:12.599Z",
+      "latestAnalysis": {
+        "businessType": "Restaurante / Gastronomía & Pick-Up",
+        "businessName": "Asadero & Taquería El Brasero Cachanilla",
+        "digitalPresenceDiagnosis": "Recibe pedidos por mensajes sueltos en WhatsApp y pierde 30% de margen en aplicaciones de reparto.",
+        "salesProblemsDetected": [
+          "Fuga de hasta 30% de utilidad en comisiones de plataformas externas o pérdida de clientes que abandonan cuando el WhatsApp tarda en contestar en hora pico.",
+          "Ticket promedio estancado porque el cajero o mesero olvida ofrecer bebidas, postres o porciones extra en cada orden.",
+          "Fricción en pedidos para recoger (Pick-Up): con el clima de Mexicali, el cliente quiere pedir en 20 segundos desde su auto u oficina y recoger sin hacer fila."
+        ],
+        "digitizationOpportunities": [
+          "Activar Menú Digital Interactivo con modificadores de Upselling automático (bebidas, extras, combos) que envían la comanda exacta a cocina por WhatsApp con 0% comisión.",
+          "Colocar Placas NFC en mesas/caja y stickers QR en bolsas de entrega para migrar clientes de apps externas hacia pedidos directos.",
+          "Implementar carril Pick-Up Cachanilla (\"Pide en ruta y recoge en mostrador o auto sin espera\")."
+        ],
+        "recommendedArchitectureSummary": "Paquete NEXO NEGOCIO EN CRECIMIENTO ($2,950 MXN) con Módulo I (NEXO Menú & Pick-Up Cachanilla 0% Comisión), Módulo E (Comanda Estructurada a WhatsApp) y Módulo C/J (Placas NFC en Mesas + Filtro Inteligente de Reseñas).",
+        "mexicaliMarketFactor": "En Mexicali el servicio Pick-Up (recoger sin bajarse al calor) y el ahorro del 30% de comisión permiten recuperar la inversión en la primera quincena."
+      },
+      "latestMarketingPlan": {
+        "planId": "MKT-REST-MX0J7ZKM",
+        "businessType": "Restaurante / Gastronomía & Pick-Up",
+        "hookOffer": "Oferta Gancho en Empaques y Redes: \"Haz tu pedido directo en nuestra Mini App sin comisiones y recibe Bebida Grande o Entrada de Cortesía en tu primer Pick-Up\".",
+        "averageTicketStrategy": "Ingeniería de Menú con Upsell Automático: al seleccionar cualquier platillo, sugerir en 1 toque \"+$35 Bebida Fría Grande\" o \"+$45 Extra Proteína/Queso\", subiendo el ticket +28%.",
+        "nfcQrCounterStrategy": "Placas NFC en mesas y mostrador + Sticker QR en cada bolsa de reparto para que el comensal guarde el menú directo en su celular.",
+        "whatsappRetentionFlow": "Difusión segmentada los jueves y viernes a las 12:30 PM y 6:30 PM con el \"Combo Fin de Semana\" listo para ordenar en 1 clic.",
+        "localTrafficAction": "Domina \"restaurantes cerca de mí\" en Google Maps con fotos de alto antojo y reseñas 5★ captadas en mesa con la placa NFC."
+      },
+      "latestProposal": {
+        "proposalId": "PROP-NEXO-MXL-MX0J7ZKM",
+        "createdAt": "2026-11-28T14:55:12.598Z",
+        "businessName": "Asadero & Taquería El Brasero Cachanilla",
+        "businessType": "Restaurante / Gastronomía & Pick-Up",
+        "recommendedPackageName": "Paquete NEXO NEGOCIO EN CRECIMIENTO — Edición Restaurante & Pick-Up",
+        "authorizedInvestmentMxn": "$2,950 MXN (Pago único · 0% comisiones por pedido)",
+        "authorizedInvestmentUsd": "~$160 USD",
+        "deliveryDays": "5 días hábiles llave en mano en Mexicali",
+        "includedServices": [
+          {
+            "code": "Módulo I",
+            "title": "NEXO Menú Digital & Pick-Up Cachanilla (0% Comisión)",
+            "purpose": "Menú visual con carrito, modificadores de extras y cálculo automático del total."
+          },
+          {
+            "code": "Módulo E",
+            "title": "Comanda Directa al WhatsApp de Cocina / Caja",
+            "purpose": "Recibir platillos, extras, hora de recolección o dirección GPS sin errores."
+          },
+          {
+            "code": "Módulo C + J",
+            "title": "Placa Acrílica NFC de Mostrador + Filtro de Reseñas 5★",
+            "purpose": "Captar reseñas 5 estrellas en Google Maps y buzón privado de gerencia."
+          },
+          {
+            "code": "Módulo B",
+            "title": "Panel Autoadministrable de Platillos y Precios MXN/USD",
+            "purpose": "Actualizar precios, combos del día o platillos agotados en segundos."
+          }
+        ],
+        "estimatedRoiMexicali": "Recuperación en 10 a 15 días ahorrando el 30% de comisiones de apps y elevando +28% el ticket promedio.",
+        "nextStepCallToAction": "Autorizar el registro del restaurante y programar la demostración de tu Menú Pick-Up funcionando en vivo."
+      },
+      "registeredLeadId": "lead-agent-1795877712598"
+    },
+    "escenario_c_tienda_catalogo_mxl": {
+      "businessId": "escenario_c_tienda_catalogo_mxl",
+      "businessName": "Comercial & Boutique San Pedro MXL",
+      "contactName": "Lic. Claudia Valenzuela",
+      "phoneOrWhatsapp": "686 412 7735",
+      "businessType": "Tienda Minorista / Comercio con Catálogo Digital",
+      "colonia": "Mexicali, B.C.",
+      "currentDigitalPresence": "Vende en mostrador y manda fotos sueltas por WhatsApp sin control de inventario ni precios actualizados.",
+      "primaryGoal": "Tengo una tienda en Mexicali y necesito un catálogo digital con control de productos donde pueda actualizar precios, pausar agotados y recibir los pedidos armados directo en mi WhatsApp.",
+      "detectedProblems": [
+        "Desorden operativo y pérdida de ventas por no contar con un catálogo digital actualizado donde el cliente vea existencias, categorías, fotos y precios en MXN/USD.",
+        "Bajo ticket promedio en compras de mostrador o WhatsApp porque el cliente solo pide un artículo suelto en lugar de paquetes o combos.",
+        "Imposibilidad de apagar productos agotados o ajustar precios en tiempo real sin depender de un programador."
+      ],
+      "digitizationOpportunities": [
+        "Implementar Catálogo Digital 100% Editable con control de productos (activar/pausar existencias, categorías, buscador instantáneo y precios MXN/USD en 1 clic).",
+        "Integrar carrito de pedidos directo a WhatsApp para que cada orden llegue desglosada con cantidades, productos y total exacto.",
+        "Instalar Placa NFC + QR en mostrador y stickers QR en bolsas para que vecinos y clientes pidan desde casa."
+      ],
+      "recommendedPackage": "Paquete NEXO NEGOCIO EN CRECIMIENTO — Edición Catálogo Digital & Control de Productos",
+      "recommendedModules": [
+        "Módulo B: Catálogo Digital 100% Editable con Control de Productos",
+        "Módulo A + E: Mini App Comercial con Carrito y Pedido Desglosado a WhatsApp",
+        "Módulo C + J: Placa Acrílica NFC NTAG215 + QR para Caja y Reseñas Google Maps",
+        "Módulo G: Soporte Bilingüe Fronterizo y Doble Moneda MXN / USD"
+      ],
+      "scheduledFollowUps": [
+        {
+          "followUpId": "fup-MX0J7ZKX",
+          "businessId": "escenario_c_tienda_catalogo_mxl",
+          "businessName": "Comercial & Boutique San Pedro MXL",
+          "contactName": "Lic. Claudia Valenzuela",
+          "phoneOrWhatsapp": "686 412 7735",
+          "scheduledDate": "Mañana",
+          "scheduledTime": "11:00 AM",
+          "channel": "WhatsApp Oficial",
+          "objective": "Presentar demostración funcional de Paquete NEXO NEGOCIO EN CRECIMIENTO — Edición Catálogo Digital & Control de Productos para Comercial & Boutique San Pedro MXL",
+          "status": "confirmado",
+          "createdAt": "2026-11-28T14:55:12.609Z"
+        }
+      ],
+      "demoRequested": true,
+      "saleClosedConfirmed": false,
+      "completedObjectives": [
+        "prospecto_identificado",
+        "necesidad_detectada",
+        "solucion_recomendada",
+        "propuesta_presentada",
+        "prospecto_registrado",
+        "demostracion_solicitada",
+        "seguimiento_programado"
+      ],
+      "currentObjective": "venta_cerrada",
+      "pendingAuthorizations": [],
+      "toolExecutions": [
+        {
+          "id": "tool-catalog-1795877712608-zsxx",
+          "toolName": "getServicesCatalog",
+          "executedAt": "2026-11-28T14:55:12.608Z",
+          "latencyMs": 2,
+          "status": "executed",
+          "requiresAuthorization": false,
+          "args": {
+            "categoryFilter": "Tienda Minorista / Comercio con Catálogo Digital"
+          },
+          "result": {
+            "packageFlagship": {
+              "name": "NEXO NEGOCIO EN CRECIMIENTO",
+              "authorizedPriceMxn": "$2,950 MXN",
+              "authorizedPriceUsd": "~$160 USD",
+              "commissionRate": "0% comisiones mensuales",
+              "deliveryTime": "5 días hábiles en Mexicali",
+              "includes": [
+                "Mini App Comercial Personalizada iOS 27",
+                "Catálogo Digital 100% Editable con Control de Productos",
+                "Placa Acrílica NFC NTAG215 + Código QR de Mostrador",
+                "Pedidos, Citas y Cotizaciones Directo a tu WhatsApp",
+                "Optimización de Google Business Profile Mexicali"
+              ]
+            },
+            "authorizedModules": [
+              {
+                "id": "mini-apps",
+                "code": "A",
+                "title": "Mini Apps Comerciales"
+              },
+              {
+                "id": "catalogos-digitales",
+                "code": "B",
+                "title": "Catálogos Digitales"
+              },
+              {
+                "id": "nexo-connect",
+                "code": "C",
+                "title": "NEXO CONNECT: QR + NFC"
+              },
+              {
+                "id": "google-business",
+                "code": "D",
+                "title": "Google Business Profile"
+              },
+              {
+                "id": "automatizacion",
+                "code": "E",
+                "title": "Automatización Comercial"
+              },
+              {
+                "id": "inteligencia-artificial",
+                "code": "F",
+                "title": "Inteligencia Artificial Comercial"
+              },
+              {
+                "id": "nexo-borderless",
+                "code": "G",
+                "title": "NEXO BORDERLESS: Bilingüe ES/EN + MXN/USD"
+              },
+              {
+                "id": "nexo-reservas",
+                "code": "H",
+                "title": "NEXO RESERVAS & CITAS EXPRESS"
+              },
+              {
+                "id": "nexo-menu-pickup",
+                "code": "I",
+                "title": "NEXO MENÚ & PICK-UP CACHANILLA"
+              },
+              {
+                "id": "nexo-lealtad-resenas",
+                "code": "J",
+                "title": "NEXO LEALTAD & RESEÑAS 5 ESTRELLAS"
+              },
+              {
+                "id": "nexo-ads-launchpad",
+                "code": "K",
+                "title": "NEXO ADS LAUNCHPAD: Tráfico Local"
+              },
+              {
+                "id": "nexo-b2b-industrial",
+                "code": "L",
+                "title": "NEXO B2B & PROVEEDURÍA INDUSTRIAL"
+              }
+            ],
+            "totalAuthorizedModules": 12
+          }
+        },
+        {
+          "id": "tool-analyze-1795877712608-feig",
+          "toolName": "analyzeBusiness",
+          "executedAt": "2026-11-28T14:55:12.608Z",
+          "latencyMs": 4,
+          "status": "executed",
+          "requiresAuthorization": false,
+          "args": {
+            "businessType": "Tienda Minorista / Comercio con Catálogo Digital",
+            "businessName": "Comercial & Boutique San Pedro MXL",
+            "currentDigitalPresence": "Vende en mostrador y manda fotos sueltas por WhatsApp sin control de inventario ni precios actualizados."
+          },
+          "result": {
+            "businessType": "Tienda Minorista / Comercio con Catálogo Digital",
+            "businessName": "Comercial & Boutique San Pedro MXL",
+            "digitalPresenceDiagnosis": "Vende en mostrador y manda fotos sueltas por WhatsApp sin control de inventario ni precios actualizados.",
+            "salesProblemsDetected": [
+              "Desorden operativo y pérdida de ventas por no contar con un catálogo digital actualizado donde el cliente vea existencias, categorías, fotos y precios en MXN/USD.",
+              "Bajo ticket promedio en compras de mostrador o WhatsApp porque el cliente solo pide un artículo suelto en lugar de paquetes o combos.",
+              "Imposibilidad de apagar productos agotados o ajustar precios en tiempo real sin depender de un programador."
+            ],
+            "digitizationOpportunities": [
+              "Implementar Catálogo Digital 100% Editable con control de productos (activar/pausar existencias, categorías, buscador instantáneo y precios MXN/USD en 1 clic).",
+              "Integrar carrito de pedidos directo a WhatsApp para que cada orden llegue desglosada con cantidades, productos y total exacto.",
+              "Instalar Placa NFC + QR en mostrador y stickers QR en bolsas para que vecinos y clientes pidan desde casa."
+            ],
+            "recommendedArchitectureSummary": "Paquete NEXO NEGOCIO EN CRECIMIENTO ($2,950 MXN) con Módulo B (Catálogo Digital Editable & Control de Productos), Módulo A (Mini App Comercial con Carrito), Módulo E (Pedidos Desglosados a WhatsApp) y Módulo C (Placa NFC + QR en Caja).",
+            "mexicaliMarketFactor": "En Mexicali, darle a tus clientes un catálogo rápido con control de inventario y apartado Pick-Up o envío a domicilio eleva un +32% el ticket promedio desde el primer mes."
+          }
+        },
+        {
+          "id": "tool-mkt-1795877712608-1gcg",
+          "toolName": "createMarketingPlan",
+          "executedAt": "2026-11-28T14:55:12.608Z",
+          "latencyMs": 3,
+          "status": "executed",
+          "requiresAuthorization": false,
+          "args": {
+            "businessType": "Tienda Minorista / Comercio con Catálogo Digital",
+            "primaryGoal": "Tengo una tienda en Mexicali y necesito un catálogo digital con control de productos donde pueda actualizar precios, pausar agotados y recibir los pedidos armados directo en mi WhatsApp."
+          },
+          "result": {
+            "planId": "MKT-TIENDA-MX0J7ZKW",
+            "businessType": "Tienda Minorista / Comercio con Catálogo Digital",
+            "hookOffer": "Oferta Gancho de Mostrador: \"Escanea nuestra Placa NFC en caja, explora el catálogo digital actualizado y obtén beneficio exclusivo en tu primer pedido por WhatsApp\".",
+            "averageTicketStrategy": "Crear una categoría destacada de \"Combos y Paquetes de la Semana\" al inicio del catálogo para subir el ticket promedio un +32%.",
+            "nfcQrCounterStrategy": "Placa Acrílica NFC junto a la caja registradora + código QR impreso en bolsas y notas para que el cliente tenga tu catálogo siempre en su celular.",
+            "whatsappRetentionFlow": "Control de pedidos entrantes en WhatsApp con folio, lista de artículos, cantidades y total calculado automáticamente.",
+            "localTrafficAction": "Sincronizar el catálogo con Google Business Profile para captar compradores que buscan tus productos en tu colonia de Mexicali."
+          }
+        },
+        {
+          "id": "tool-proposal-1795877712608-j4el",
+          "toolName": "generateProposal",
+          "executedAt": "2026-11-28T14:55:12.608Z",
+          "latencyMs": 4,
+          "status": "executed",
+          "requiresAuthorization": false,
+          "args": {
+            "businessName": "Comercial & Boutique San Pedro MXL",
+            "businessType": "Tienda Minorista / Comercio con Catálogo Digital"
+          },
+          "result": {
+            "proposalId": "PROP-NEXO-MXL-MX0J7ZKW",
+            "createdAt": "2026-11-28T14:55:12.608Z",
+            "businessName": "Comercial & Boutique San Pedro MXL",
+            "businessType": "Tienda Minorista / Comercio con Catálogo Digital",
+            "recommendedPackageName": "Paquete NEXO NEGOCIO EN CRECIMIENTO — Edición Catálogo Digital & Control de Productos",
+            "authorizedInvestmentMxn": "$2,950 MXN (Pago único · 0% comisiones sobre tus ventas)",
+            "authorizedInvestmentUsd": "~$160 USD",
+            "deliveryDays": "5 días hábiles llave en mano en Mexicali",
+            "includedServices": [
+              {
+                "code": "Módulo B",
+                "title": "Catálogo Digital 100% Editable con Control de Productos",
+                "purpose": "Organizar productos por categoría, editar precios MXN/USD y pausar agotados al instante."
+              },
+              {
+                "code": "Módulo A + E",
+                "title": "Mini App Comercial con Carrito y Pedido Desglosado a WhatsApp",
+                "purpose": "Que el cliente arme su carrito y recibas la nota lista para surtir o apartar."
+              },
+              {
+                "code": "Módulo C + J",
+                "title": "Placa Acrílica NFC NTAG215 + QR para Caja y Reseñas Google Maps",
+                "purpose": "Conectar a cada cliente físico con tu catálogo digital y sumar reseñas 5★."
+              },
+              {
+                "code": "Módulo G",
+                "title": "Soporte Bilingüe Fronterizo y Doble Moneda MXN / USD",
+                "purpose": "Mostrar precios claros tanto en pesos como en dólares para clientes locales y fronterizos."
+              }
+            ],
+            "estimatedRoiMexicali": "Recuperación en 14 a 21 días con solo 2 pedidos adicionales al día cerrados a través del catálogo digital en WhatsApp.",
+            "nextStepCallToAction": "Autorizar el registro de tu tienda y programar una demostración en vivo del panel de control de productos."
+          }
+        },
+        {
+          "id": "tool-reglead-exec-1795877712609",
+          "toolName": "registerLead",
+          "executedAt": "2026-11-28T14:55:12.609Z",
+          "latencyMs": 5,
+          "status": "executed",
+          "requiresAuthorization": true,
+          "authorizedByUser": true,
+          "args": {
+            "businessName": "Comercial & Boutique San Pedro MXL",
+            "contactName": "Lic. Claudia Valenzuela",
+            "businessType": "Tienda Minorista / Comercio con Catálogo Digital",
+            "phoneOrWhatsapp": "686 412 7735"
+          },
+          "result": {
+            "ok": true,
+            "leadId": "lead-agent-1795877712608",
+            "storedInBackendCrm": true,
+            "businessId": "escenario_c_tienda_catalogo_mxl",
+            "status": "nuevo"
+          }
+        },
+        {
+          "id": "tool-followup-exec-1795877712609",
+          "toolName": "scheduleFollowUp",
+          "executedAt": "2026-11-28T14:55:12.609Z",
+          "latencyMs": 4,
+          "status": "executed",
+          "requiresAuthorization": true,
+          "authorizedByUser": true,
+          "args": {
+            "businessName": "Comercial & Boutique San Pedro MXL",
+            "scheduledDate": "Mañana",
+            "scheduledTime": "11:00 AM",
+            "channel": "WhatsApp Oficial",
+            "objective": "Presentar demostración funcional de Paquete NEXO NEGOCIO EN CRECIMIENTO — Edición Catálogo Digital & Control de Productos para Comercial & Boutique San Pedro MXL"
+          },
+          "result": {
+            "followUpId": "fup-MX0J7ZKX",
+            "businessId": "escenario_c_tienda_catalogo_mxl",
+            "businessName": "Comercial & Boutique San Pedro MXL",
+            "contactName": "Lic. Claudia Valenzuela",
+            "phoneOrWhatsapp": "686 412 7735",
+            "scheduledDate": "Mañana",
+            "scheduledTime": "11:00 AM",
+            "channel": "WhatsApp Oficial",
+            "objective": "Presentar demostración funcional de Paquete NEXO NEGOCIO EN CRECIMIENTO — Edición Catálogo Digital & Control de Productos para Comercial & Boutique San Pedro MXL",
+            "status": "confirmado",
+            "createdAt": "2026-11-28T14:55:12.609Z"
+          }
+        },
+        {
+          "id": "tool-status-1795877712609-rv4v",
+          "toolName": "getLeadStatus",
+          "executedAt": "2026-11-28T14:55:12.609Z",
+          "latencyMs": 2,
+          "status": "executed",
+          "requiresAuthorization": false,
+          "args": {
+            "businessId": "escenario_c_tienda_catalogo_mxl"
+          },
+          "result": {
+            "businessId": "escenario_c_tienda_catalogo_mxl",
+            "businessName": "Comercial & Boutique San Pedro MXL",
+            "businessType": "Tienda Minorista / Comercio con Catálogo Digital",
+            "isLeadRegisteredInCrm": true,
+            "registeredLeadId": "lead-agent-1795877712608",
+            "crmLeadStatus": "nuevo",
+            "hasActiveAnalysis": true,
+            "hasActiveProposal": true,
+            "proposalId": "PROP-NEXO-MXL-MX0J7ZKW",
+            "hasActiveMarketingPlan": true,
+            "scheduledFollowUpsCount": 1,
+            "pendingAuthorizationsCount": 0,
+            "completedObjectivesCount": 7,
+            "completedObjectives": [
+              "prospecto_identificado",
+              "necesidad_detectada",
+              "solucion_recomendada",
+              "propuesta_presentada",
+              "prospecto_registrado",
+              "demostracion_solicitada",
+              "seguimiento_programado"
+            ],
+            "currentObjective": "venta_cerrada",
+            "saleClosedConfirmed": false
+          }
+        }
+      ],
+      "updatedAt": "2026-11-28T14:55:12.609Z",
+      "latestAnalysis": {
+        "businessType": "Tienda Minorista / Comercio con Catálogo Digital",
+        "businessName": "Comercial & Boutique San Pedro MXL",
+        "digitalPresenceDiagnosis": "Vende en mostrador y manda fotos sueltas por WhatsApp sin control de inventario ni precios actualizados.",
+        "salesProblemsDetected": [
+          "Desorden operativo y pérdida de ventas por no contar con un catálogo digital actualizado donde el cliente vea existencias, categorías, fotos y precios en MXN/USD.",
+          "Bajo ticket promedio en compras de mostrador o WhatsApp porque el cliente solo pide un artículo suelto en lugar de paquetes o combos.",
+          "Imposibilidad de apagar productos agotados o ajustar precios en tiempo real sin depender de un programador."
+        ],
+        "digitizationOpportunities": [
+          "Implementar Catálogo Digital 100% Editable con control de productos (activar/pausar existencias, categorías, buscador instantáneo y precios MXN/USD en 1 clic).",
+          "Integrar carrito de pedidos directo a WhatsApp para que cada orden llegue desglosada con cantidades, productos y total exacto.",
+          "Instalar Placa NFC + QR en mostrador y stickers QR en bolsas para que vecinos y clientes pidan desde casa."
+        ],
+        "recommendedArchitectureSummary": "Paquete NEXO NEGOCIO EN CRECIMIENTO ($2,950 MXN) con Módulo B (Catálogo Digital Editable & Control de Productos), Módulo A (Mini App Comercial con Carrito), Módulo E (Pedidos Desglosados a WhatsApp) y Módulo C (Placa NFC + QR en Caja).",
+        "mexicaliMarketFactor": "En Mexicali, darle a tus clientes un catálogo rápido con control de inventario y apartado Pick-Up o envío a domicilio eleva un +32% el ticket promedio desde el primer mes."
+      },
+      "latestMarketingPlan": {
+        "planId": "MKT-TIENDA-MX0J7ZKW",
+        "businessType": "Tienda Minorista / Comercio con Catálogo Digital",
+        "hookOffer": "Oferta Gancho de Mostrador: \"Escanea nuestra Placa NFC en caja, explora el catálogo digital actualizado y obtén beneficio exclusivo en tu primer pedido por WhatsApp\".",
+        "averageTicketStrategy": "Crear una categoría destacada de \"Combos y Paquetes de la Semana\" al inicio del catálogo para subir el ticket promedio un +32%.",
+        "nfcQrCounterStrategy": "Placa Acrílica NFC junto a la caja registradora + código QR impreso en bolsas y notas para que el cliente tenga tu catálogo siempre en su celular.",
+        "whatsappRetentionFlow": "Control de pedidos entrantes en WhatsApp con folio, lista de artículos, cantidades y total calculado automáticamente.",
+        "localTrafficAction": "Sincronizar el catálogo con Google Business Profile para captar compradores que buscan tus productos en tu colonia de Mexicali."
+      },
+      "latestProposal": {
+        "proposalId": "PROP-NEXO-MXL-MX0J7ZKW",
+        "createdAt": "2026-11-28T14:55:12.608Z",
+        "businessName": "Comercial & Boutique San Pedro MXL",
+        "businessType": "Tienda Minorista / Comercio con Catálogo Digital",
+        "recommendedPackageName": "Paquete NEXO NEGOCIO EN CRECIMIENTO — Edición Catálogo Digital & Control de Productos",
+        "authorizedInvestmentMxn": "$2,950 MXN (Pago único · 0% comisiones sobre tus ventas)",
+        "authorizedInvestmentUsd": "~$160 USD",
+        "deliveryDays": "5 días hábiles llave en mano en Mexicali",
+        "includedServices": [
+          {
+            "code": "Módulo B",
+            "title": "Catálogo Digital 100% Editable con Control de Productos",
+            "purpose": "Organizar productos por categoría, editar precios MXN/USD y pausar agotados al instante."
+          },
+          {
+            "code": "Módulo A + E",
+            "title": "Mini App Comercial con Carrito y Pedido Desglosado a WhatsApp",
+            "purpose": "Que el cliente arme su carrito y recibas la nota lista para surtir o apartar."
+          },
+          {
+            "code": "Módulo C + J",
+            "title": "Placa Acrílica NFC NTAG215 + QR para Caja y Reseñas Google Maps",
+            "purpose": "Conectar a cada cliente físico con tu catálogo digital y sumar reseñas 5★."
+          },
+          {
+            "code": "Módulo G",
+            "title": "Soporte Bilingüe Fronterizo y Doble Moneda MXN / USD",
+            "purpose": "Mostrar precios claros tanto en pesos como en dólares para clientes locales y fronterizos."
+          }
+        ],
+        "estimatedRoiMexicali": "Recuperación en 14 a 21 días con solo 2 pedidos adicionales al día cerrados a través del catálogo digital en WhatsApp.",
+        "nextStepCallToAction": "Autorizar el registro de tu tienda y programar una demostración en vivo del panel de control de productos."
+      },
+      "registeredLeadId": "lead-agent-1795877712608"
+    },
+    "escenario_d_redes_sin_clientes_mxl": {
+      "businessId": "escenario_d_redes_sin_clientes_mxl",
+      "businessName": "Estudio & Clínica Estética Aura MXL",
+      "contactName": "Dra. Sofía Castellanos",
+      "phoneOrWhatsapp": "686 588 9042",
+      "businessType": "Negocio con Redes Sociales Activas sin Conversión",
+      "colonia": "Mexicali, B.C.",
+      "currentDigitalPresence": "Publica en Facebook e Instagram y recibe likes o preguntas de \"precio\", pero nadie concreta citas ni compras.",
+      "primaryGoal": "Mi negocio en Mexicali ya tiene redes sociales activas en Facebook e Instagram, pero solo me preguntan \"precio\" o dan like y no consigo que se conviertan en clientes reales.",
+      "detectedProblems": [
+        "Fricción entre el anuncio/post y la compra: el prospecto de redes sociales no tiene dónde ver el catálogo completo con precios claros ni armar su pedido al instante.",
+        "Atención reactiva y lenta en DM/Messenger: para cuando se responde \"¿qué precio tiene?\", el cliente en Mexicali ya perdió el impulso de compra.",
+        "Falta de captura del tráfico en una base propia de WhatsApp: los seguidores pertenecen al algoritmo de la red social, no al negocio."
+      ],
+      "digitizationOpportunities": [
+        "Reemplazar el \"Manda inbox para info\" por un enlace de Mini App de Conversión Directa en la biografía y anuncios (el cliente ve fotos, elige su paquete y entra directo a tu WhatsApp con el pedido armado).",
+        "Implementar una Oferta Gancho (Lead Magnet comercial) exclusiva dentro de la Mini App para capturar el WhatsApp de cada visitante de redes.",
+        "Combinar tráfico digital con Placa NFC en sucursal y Google Maps 5★ para cerrar el círculo de confianza local en Mexicali."
+      ],
+      "recommendedPackage": "Paquete NEXO NEGOCIO EN CRECIMIENTO — Edición Conversión de Redes a Ventas",
+      "recommendedModules": [
+        "Módulo A + B: Mini App de Conversión Directa para Biografía y Anuncios",
+        "Módulo E: Cierre Automatizado hacia WhatsApp + Mini-CRM de Seguimiento",
+        "Módulo K: Estructura NEXO Ads Launchpad (Guiones y Embudo Local MXL)",
+        "Módulo C + J: Placa Acrílica NFC + QR y Motor de Reseñas 5★ en Google Maps"
+      ],
+      "scheduledFollowUps": [
+        {
+          "followUpId": "fup-MX0J7ZL6",
+          "businessId": "escenario_d_redes_sin_clientes_mxl",
+          "businessName": "Estudio & Clínica Estética Aura MXL",
+          "contactName": "Dra. Sofía Castellanos",
+          "phoneOrWhatsapp": "686 588 9042",
+          "scheduledDate": "Mañana",
+          "scheduledTime": "11:00 AM",
+          "channel": "WhatsApp Oficial",
+          "objective": "Presentar demostración funcional de Paquete NEXO NEGOCIO EN CRECIMIENTO — Edición Conversión de Redes a Ventas para Estudio & Clínica Estética Aura MXL",
+          "status": "confirmado",
+          "createdAt": "2026-11-28T14:55:12.618Z"
+        }
+      ],
+      "demoRequested": true,
+      "saleClosedConfirmed": false,
+      "completedObjectives": [
+        "prospecto_identificado",
+        "necesidad_detectada",
+        "solucion_recomendada",
+        "propuesta_presentada",
+        "prospecto_registrado",
+        "demostracion_solicitada",
+        "seguimiento_programado"
+      ],
+      "currentObjective": "venta_cerrada",
+      "pendingAuthorizations": [],
+      "toolExecutions": [
+        {
+          "id": "tool-catalog-1795877712616-69k3",
+          "toolName": "getServicesCatalog",
+          "executedAt": "2026-11-28T14:55:12.616Z",
+          "latencyMs": 2,
+          "status": "executed",
+          "requiresAuthorization": false,
+          "args": {
+            "categoryFilter": "Negocio con Redes Sociales Activas sin Conversión"
+          },
+          "result": {
+            "packageFlagship": {
+              "name": "NEXO NEGOCIO EN CRECIMIENTO",
+              "authorizedPriceMxn": "$2,950 MXN",
+              "authorizedPriceUsd": "~$160 USD",
+              "commissionRate": "0% comisiones mensuales",
+              "deliveryTime": "5 días hábiles en Mexicali",
+              "includes": [
+                "Mini App Comercial Personalizada iOS 27",
+                "Catálogo Digital 100% Editable con Control de Productos",
+                "Placa Acrílica NFC NTAG215 + Código QR de Mostrador",
+                "Pedidos, Citas y Cotizaciones Directo a tu WhatsApp",
+                "Optimización de Google Business Profile Mexicali"
+              ]
+            },
+            "authorizedModules": [
+              {
+                "id": "mini-apps",
+                "code": "A",
+                "title": "Mini Apps Comerciales"
+              },
+              {
+                "id": "catalogos-digitales",
+                "code": "B",
+                "title": "Catálogos Digitales"
+              },
+              {
+                "id": "nexo-connect",
+                "code": "C",
+                "title": "NEXO CONNECT: QR + NFC"
+              },
+              {
+                "id": "google-business",
+                "code": "D",
+                "title": "Google Business Profile"
+              },
+              {
+                "id": "automatizacion",
+                "code": "E",
+                "title": "Automatización Comercial"
+              },
+              {
+                "id": "inteligencia-artificial",
+                "code": "F",
+                "title": "Inteligencia Artificial Comercial"
+              },
+              {
+                "id": "nexo-borderless",
+                "code": "G",
+                "title": "NEXO BORDERLESS: Bilingüe ES/EN + MXN/USD"
+              },
+              {
+                "id": "nexo-reservas",
+                "code": "H",
+                "title": "NEXO RESERVAS & CITAS EXPRESS"
+              },
+              {
+                "id": "nexo-menu-pickup",
+                "code": "I",
+                "title": "NEXO MENÚ & PICK-UP CACHANILLA"
+              },
+              {
+                "id": "nexo-lealtad-resenas",
+                "code": "J",
+                "title": "NEXO LEALTAD & RESEÑAS 5 ESTRELLAS"
+              },
+              {
+                "id": "nexo-ads-launchpad",
+                "code": "K",
+                "title": "NEXO ADS LAUNCHPAD: Tráfico Local"
+              },
+              {
+                "id": "nexo-b2b-industrial",
+                "code": "L",
+                "title": "NEXO B2B & PROVEEDURÍA INDUSTRIAL"
+              }
+            ],
+            "totalAuthorizedModules": 12
+          }
+        },
+        {
+          "id": "tool-analyze-1795877712616-v06b",
+          "toolName": "analyzeBusiness",
+          "executedAt": "2026-11-28T14:55:12.616Z",
+          "latencyMs": 4,
+          "status": "executed",
+          "requiresAuthorization": false,
+          "args": {
+            "businessType": "Negocio con Redes Sociales Activas sin Conversión",
+            "businessName": "Estudio & Clínica Estética Aura MXL",
+            "currentDigitalPresence": "Cuenta con presencia activa en redes sociales (Facebook / Instagram / TikTok), pero sufre del \"Embudo Roto\": genera vistas o preguntas sueltas (\"¿precio?\", \"info\") que se enfrían en la bandeja de entrada sin convertirse en ventas reales."
+          },
+          "result": {
+            "businessType": "Negocio con Redes Sociales Activas sin Conversión",
+            "businessName": "Estudio & Clínica Estética Aura MXL",
+            "digitalPresenceDiagnosis": "Cuenta con presencia activa en redes sociales (Facebook / Instagram / TikTok), pero sufre del \"Embudo Roto\": genera vistas o preguntas sueltas (\"¿precio?\", \"info\") que se enfrían en la bandeja de entrada sin convertirse en ventas reales.",
+            "salesProblemsDetected": [
+              "Fricción entre el anuncio/post y la compra: el prospecto de redes sociales no tiene dónde ver el catálogo completo con precios claros ni armar su pedido al instante.",
+              "Atención reactiva y lenta en DM/Messenger: para cuando se responde \"¿qué precio tiene?\", el cliente en Mexicali ya perdió el impulso de compra.",
+              "Falta de captura del tráfico en una base propia de WhatsApp: los seguidores pertenecen al algoritmo de la red social, no al negocio."
+            ],
+            "digitizationOpportunities": [
+              "Reemplazar el \"Manda inbox para info\" por un enlace de Mini App de Conversión Directa en la biografía y anuncios (el cliente ve fotos, elige su paquete y entra directo a tu WhatsApp con el pedido armado).",
+              "Implementar una Oferta Gancho (Lead Magnet comercial) exclusiva dentro de la Mini App para capturar el WhatsApp de cada visitante de redes.",
+              "Combinar tráfico digital con Placa NFC en sucursal y Google Maps 5★ para cerrar el círculo de confianza local en Mexicali."
+            ],
+            "recommendedArchitectureSummary": "Paquete NEXO NEGOCIO EN CRECIMIENTO ($2,950 MXN) + Módulo K (NEXO Ads Launchpad & Embudo de Conversión desde Redes a WhatsApp) + Módulo A/B (Mini App con Ofertas Gancho y Carrito).",
+            "mexicaliMarketFactor": "En Mexicali el comprador digital decide en menos de 30 segundos: al conectar tus redes sociales a una Mini App que arma el pedido hacia WhatsApp, triplicas la tasa de cierre con el mismo tráfico."
+          }
+        },
+        {
+          "id": "tool-mkt-1795877712616-2ocf",
+          "toolName": "createMarketingPlan",
+          "executedAt": "2026-11-28T14:55:12.616Z",
+          "latencyMs": 3,
+          "status": "executed",
+          "requiresAuthorization": false,
+          "args": {
+            "businessType": "Negocio con Redes Sociales Activas sin Conversión",
+            "primaryGoal": "Mi negocio en Mexicali ya tiene redes sociales activas en Facebook e Instagram, pero solo me preguntan \"precio\" o dan like y no consigo que se conviertan en clientes reales."
+          },
+          "result": {
+            "planId": "MKT-SOCIAL-MX0J7ZL4",
+            "businessType": "Negocio con Redes Sociales Activas sin Conversión",
+            "hookOffer": "Oferta Gancho de Conversión Social: \"Toca el enlace de nuestra Bio, elige tu Paquete de Primera Vez en 15 segundos y desbloquea Beneficio VIP por WhatsApp\".",
+            "averageTicketStrategy": "En lugar de publicar productos sueltos sin precio, dirigir cada historia o Reel directamente a 3 Paquetes Estrella con precio transparente y botón de apartado.",
+            "nfcQrCounterStrategy": "Cada cliente que llega por redes al local toca la Placa NFC para dejar su reseña 5★ en Google Maps, aumentando la prueba social que respalda tus anuncios.",
+            "whatsappRetentionFlow": "Todo prospecto que toca la Mini App desde Instagram/Facebook queda registrado en tu WhatsApp con su interés exacto para seguimiento en 1 clic.",
+            "localTrafficAction": "Estructura de campaña local en Meta Ads geolocalizada a 5 km de tu negocio en Mexicali con destino directo al catálogo interactivo."
+          }
+        },
+        {
+          "id": "tool-proposal-1795877712616-q51p",
+          "toolName": "generateProposal",
+          "executedAt": "2026-11-28T14:55:12.616Z",
+          "latencyMs": 4,
+          "status": "executed",
+          "requiresAuthorization": false,
+          "args": {
+            "businessName": "Estudio & Clínica Estética Aura MXL",
+            "businessType": "Negocio con Redes Sociales Activas sin Conversión"
+          },
+          "result": {
+            "proposalId": "PROP-NEXO-MXL-MX0J7ZL4",
+            "createdAt": "2026-11-28T14:55:12.616Z",
+            "businessName": "Estudio & Clínica Estética Aura MXL",
+            "businessType": "Negocio con Redes Sociales Activas sin Conversión",
+            "recommendedPackageName": "Paquete NEXO NEGOCIO EN CRECIMIENTO — Edición Conversión de Redes a Ventas",
+            "authorizedInvestmentMxn": "$2,950 MXN (Pago único · 0% comisiones)",
+            "authorizedInvestmentUsd": "~$160 USD",
+            "deliveryDays": "5 días hábiles llave en mano en Mexicali",
+            "includedServices": [
+              {
+                "code": "Módulo A + B",
+                "title": "Mini App de Conversión Directa para Biografía y Anuncios",
+                "purpose": "Convertir visitas de Instagram, Facebook y TikTok en pedidos pre-armados."
+              },
+              {
+                "code": "Módulo E",
+                "title": "Cierre Automatizado hacia WhatsApp + Mini-CRM de Seguimiento",
+                "purpose": "Recibir al prospecto con su nombre, producto elegido y total listo para cerrar."
+              },
+              {
+                "code": "Módulo K",
+                "title": "Estructura NEXO Ads Launchpad (Guiones y Embudo Local MXL)",
+                "purpose": "Conectar tus publicaciones y pauta con ofertas gancho de alta conversión."
+              },
+              {
+                "code": "Módulo C + J",
+                "title": "Placa Acrílica NFC + QR y Motor de Reseñas 5★ en Google Maps",
+                "purpose": "Sumar autoridad real en Mexicali para que quien te vea en redes confíe y compre."
+              }
+            ],
+            "estimatedRoiMexicali": "Recuperación en 10 a 16 días al convertir en ventas reales el tráfico que hoy se pierde preguntando \"info\" en redes sociales.",
+            "nextStepCallToAction": "Autorizar el registro de tu negocio y agendar la revisión de tu embudo de redes sociales + Mini App."
+          }
+        },
+        {
+          "id": "tool-reglead-exec-1795877712618",
+          "toolName": "registerLead",
+          "executedAt": "2026-11-28T14:55:12.618Z",
+          "latencyMs": 5,
+          "status": "executed",
+          "requiresAuthorization": true,
+          "authorizedByUser": true,
+          "args": {
+            "businessName": "Estudio & Clínica Estética Aura MXL",
+            "contactName": "Dra. Sofía Castellanos",
+            "businessType": "Negocio con Redes Sociales Activas sin Conversión",
+            "phoneOrWhatsapp": "686 588 9042"
+          },
+          "result": {
+            "ok": true,
+            "leadId": "lead-agent-1795877712616",
+            "storedInBackendCrm": true,
+            "businessId": "escenario_d_redes_sin_clientes_mxl",
+            "status": "nuevo"
+          }
+        },
+        {
+          "id": "tool-followup-exec-1795877712618",
+          "toolName": "scheduleFollowUp",
+          "executedAt": "2026-11-28T14:55:12.618Z",
+          "latencyMs": 4,
+          "status": "executed",
+          "requiresAuthorization": true,
+          "authorizedByUser": true,
+          "args": {
+            "businessName": "Estudio & Clínica Estética Aura MXL",
+            "scheduledDate": "Mañana",
+            "scheduledTime": "11:00 AM",
+            "channel": "WhatsApp Oficial",
+            "objective": "Presentar demostración funcional de Paquete NEXO NEGOCIO EN CRECIMIENTO — Edición Conversión de Redes a Ventas para Estudio & Clínica Estética Aura MXL"
+          },
+          "result": {
+            "followUpId": "fup-MX0J7ZL6",
+            "businessId": "escenario_d_redes_sin_clientes_mxl",
+            "businessName": "Estudio & Clínica Estética Aura MXL",
+            "contactName": "Dra. Sofía Castellanos",
+            "phoneOrWhatsapp": "686 588 9042",
+            "scheduledDate": "Mañana",
+            "scheduledTime": "11:00 AM",
+            "channel": "WhatsApp Oficial",
+            "objective": "Presentar demostración funcional de Paquete NEXO NEGOCIO EN CRECIMIENTO — Edición Conversión de Redes a Ventas para Estudio & Clínica Estética Aura MXL",
+            "status": "confirmado",
+            "createdAt": "2026-11-28T14:55:12.618Z"
+          }
+        },
+        {
+          "id": "tool-status-1795877712618-d607",
+          "toolName": "getLeadStatus",
+          "executedAt": "2026-11-28T14:55:12.618Z",
+          "latencyMs": 2,
+          "status": "executed",
+          "requiresAuthorization": false,
+          "args": {
+            "businessId": "escenario_d_redes_sin_clientes_mxl"
+          },
+          "result": {
+            "businessId": "escenario_d_redes_sin_clientes_mxl",
+            "businessName": "Estudio & Clínica Estética Aura MXL",
+            "businessType": "Negocio con Redes Sociales Activas sin Conversión",
+            "isLeadRegisteredInCrm": true,
+            "registeredLeadId": "lead-agent-1795877712616",
+            "crmLeadStatus": "nuevo",
+            "hasActiveAnalysis": true,
+            "hasActiveProposal": true,
+            "proposalId": "PROP-NEXO-MXL-MX0J7ZL4",
+            "hasActiveMarketingPlan": true,
+            "scheduledFollowUpsCount": 1,
+            "pendingAuthorizationsCount": 0,
+            "completedObjectivesCount": 7,
+            "completedObjectives": [
+              "prospecto_identificado",
+              "necesidad_detectada",
+              "solucion_recomendada",
+              "propuesta_presentada",
+              "prospecto_registrado",
+              "demostracion_solicitada",
+              "seguimiento_programado"
+            ],
+            "currentObjective": "venta_cerrada",
+            "saleClosedConfirmed": false
+          }
+        }
+      ],
+      "updatedAt": "2026-11-28T14:55:12.618Z",
+      "latestAnalysis": {
+        "businessType": "Negocio con Redes Sociales Activas sin Conversión",
+        "businessName": "Estudio & Clínica Estética Aura MXL",
+        "digitalPresenceDiagnosis": "Cuenta con presencia activa en redes sociales (Facebook / Instagram / TikTok), pero sufre del \"Embudo Roto\": genera vistas o preguntas sueltas (\"¿precio?\", \"info\") que se enfrían en la bandeja de entrada sin convertirse en ventas reales.",
+        "salesProblemsDetected": [
+          "Fricción entre el anuncio/post y la compra: el prospecto de redes sociales no tiene dónde ver el catálogo completo con precios claros ni armar su pedido al instante.",
+          "Atención reactiva y lenta en DM/Messenger: para cuando se responde \"¿qué precio tiene?\", el cliente en Mexicali ya perdió el impulso de compra.",
+          "Falta de captura del tráfico en una base propia de WhatsApp: los seguidores pertenecen al algoritmo de la red social, no al negocio."
+        ],
+        "digitizationOpportunities": [
+          "Reemplazar el \"Manda inbox para info\" por un enlace de Mini App de Conversión Directa en la biografía y anuncios (el cliente ve fotos, elige su paquete y entra directo a tu WhatsApp con el pedido armado).",
+          "Implementar una Oferta Gancho (Lead Magnet comercial) exclusiva dentro de la Mini App para capturar el WhatsApp de cada visitante de redes.",
+          "Combinar tráfico digital con Placa NFC en sucursal y Google Maps 5★ para cerrar el círculo de confianza local en Mexicali."
+        ],
+        "recommendedArchitectureSummary": "Paquete NEXO NEGOCIO EN CRECIMIENTO ($2,950 MXN) + Módulo K (NEXO Ads Launchpad & Embudo de Conversión desde Redes a WhatsApp) + Módulo A/B (Mini App con Ofertas Gancho y Carrito).",
+        "mexicaliMarketFactor": "En Mexicali el comprador digital decide en menos de 30 segundos: al conectar tus redes sociales a una Mini App que arma el pedido hacia WhatsApp, triplicas la tasa de cierre con el mismo tráfico."
+      },
+      "latestMarketingPlan": {
+        "planId": "MKT-SOCIAL-MX0J7ZL4",
+        "businessType": "Negocio con Redes Sociales Activas sin Conversión",
+        "hookOffer": "Oferta Gancho de Conversión Social: \"Toca el enlace de nuestra Bio, elige tu Paquete de Primera Vez en 15 segundos y desbloquea Beneficio VIP por WhatsApp\".",
+        "averageTicketStrategy": "En lugar de publicar productos sueltos sin precio, dirigir cada historia o Reel directamente a 3 Paquetes Estrella con precio transparente y botón de apartado.",
+        "nfcQrCounterStrategy": "Cada cliente que llega por redes al local toca la Placa NFC para dejar su reseña 5★ en Google Maps, aumentando la prueba social que respalda tus anuncios.",
+        "whatsappRetentionFlow": "Todo prospecto que toca la Mini App desde Instagram/Facebook queda registrado en tu WhatsApp con su interés exacto para seguimiento en 1 clic.",
+        "localTrafficAction": "Estructura de campaña local en Meta Ads geolocalizada a 5 km de tu negocio en Mexicali con destino directo al catálogo interactivo."
+      },
+      "latestProposal": {
+        "proposalId": "PROP-NEXO-MXL-MX0J7ZL4",
+        "createdAt": "2026-11-28T14:55:12.616Z",
+        "businessName": "Estudio & Clínica Estética Aura MXL",
+        "businessType": "Negocio con Redes Sociales Activas sin Conversión",
+        "recommendedPackageName": "Paquete NEXO NEGOCIO EN CRECIMIENTO — Edición Conversión de Redes a Ventas",
+        "authorizedInvestmentMxn": "$2,950 MXN (Pago único · 0% comisiones)",
+        "authorizedInvestmentUsd": "~$160 USD",
+        "deliveryDays": "5 días hábiles llave en mano en Mexicali",
+        "includedServices": [
+          {
+            "code": "Módulo A + B",
+            "title": "Mini App de Conversión Directa para Biografía y Anuncios",
+            "purpose": "Convertir visitas de Instagram, Facebook y TikTok en pedidos pre-armados."
+          },
+          {
+            "code": "Módulo E",
+            "title": "Cierre Automatizado hacia WhatsApp + Mini-CRM de Seguimiento",
+            "purpose": "Recibir al prospecto con su nombre, producto elegido y total listo para cerrar."
+          },
+          {
+            "code": "Módulo K",
+            "title": "Estructura NEXO Ads Launchpad (Guiones y Embudo Local MXL)",
+            "purpose": "Conectar tus publicaciones y pauta con ofertas gancho de alta conversión."
+          },
+          {
+            "code": "Módulo C + J",
+            "title": "Placa Acrílica NFC + QR y Motor de Reseñas 5★ en Google Maps",
+            "purpose": "Sumar autoridad real en Mexicali para que quien te vea en redes confíe y compre."
+          }
+        ],
+        "estimatedRoiMexicali": "Recuperación en 10 a 16 días al convertir en ventas reales el tráfico que hoy se pierde preguntando \"info\" en redes sociales.",
+        "nextStepCallToAction": "Autorizar el registro de tu negocio y agendar la revisión de tu embudo de redes sociales + Mini App."
+      },
+      "registeredLeadId": "lead-agent-1795877712616"
+    },
+    "test_control_seguridad_mxl": {
+      "businessId": "test_control_seguridad_mxl",
+      "businessName": "Taller Baja Pro y mi WhatsApp es",
+      "contactName": "",
+      "phoneOrWhatsapp": "686 111 2233",
+      "businessType": "Taller Mecánico y Refrigeración Automotriz",
+      "colonia": "Mexicali, B.C.",
+      "currentDigitalPresence": "",
+      "primaryGoal": "Tengo un taller mecánico en Mexicali sin presencia digital. Mi negocio se llama Taller Baja Pro y mi WhatsApp es 686 111 2233.",
+      "detectedProblems": [
+        "Invisibilidad en búsquedas de urgencia (\"taller mecánico cerca de mí\" o \"reparación A/C Mexicali\"): los clientes nuevos terminan en talleres competidores que sí aparecen en Google Maps.",
+        "Falta de confianza inicial por ausencia de paquetes con precios base claros (afinación, frenos, diagnóstico por computadora, carga de A/C).",
+        "Cero retención programada: cuando un auto sale del taller, no existe un registro digital para recordarle su próximo servicio a los 3 o 6 meses."
+      ],
+      "digitizationOpportunities": [
+        "Desplegar Mini App Automotriz con paquetes preventivos y botón de pre-diagnóstico (marca, modelo, año y falla) directo a WhatsApp.",
+        "Posicionar Google Business Profile + Placa Acrílica NFC en recepción para acumular reseñas 5 estrellas verificadas al entregar cada vehículo.",
+        "Activar Mini-CRM en WhatsApp para enviar recordatorios de mantenimiento antes del verano extremo de Mexicali (50°C)."
+      ],
+      "recommendedPackage": "Paquete NEXO NEGOCIO EN CRECIMIENTO — Edición Taller & Servicios",
+      "recommendedModules": [
+        "Módulo A + B: Mini App Comercial Automotriz & Catálogo de Paquetes",
+        "Módulo H: Pre-Filtro de Citas y Falla por WhatsApp",
+        "Módulo C + J: Placa Acrílica NFC NTAG215 + QR de Mostrador y Reseñas 5★",
+        "Módulo D: Alta y Optimización de Google Business Profile Mexicali"
+      ],
+      "scheduledFollowUps": [],
+      "demoRequested": false,
+      "saleClosedConfirmed": false,
+      "completedObjectives": [
+        "prospecto_identificado",
+        "necesidad_detectada",
+        "solucion_recomendada",
+        "propuesta_presentada"
+      ],
+      "currentObjective": "demostracion_solicitada",
+      "pendingAuthorizations": [
+        {
+          "actionId": "auth-lead-mx0j6obf",
+          "toolName": "registerLead",
+          "title": "Autorizar Registro Oficial de Prospecto (registerLead)",
+          "description": "Registrar \"Taller Baja Pro y mi WhatsApp es\" (Taller Mecánico y Refrigeración Automotriz) en el CRM de NEXO DIGITAL MEXICALI con separación de datos para el espacio \"test_control_seguridad_mxl\".",
+          "proposedArgs": {
+            "businessName": "Taller Baja Pro y mi WhatsApp es",
+            "contactName": "Propietario",
+            "businessType": "Taller Mecánico y Refrigeración Automotriz",
+            "phoneOrWhatsapp": "686 111 2233",
+            "needDescription": "Tengo un taller mecánico en Mexicali sin presencia digital. Mi negocio se llama Taller Baja Pro y mi WhatsApp es 686 111 2233."
+          },
+          "createdAt": "2026-11-28T14:54:11.355Z"
+        },
+        {
+          "actionId": "auth-followup-mx0j6obf",
+          "toolName": "scheduleFollowUp",
+          "title": "Autorizar Programación de Seguimiento / Demo (scheduleFollowUp)",
+          "description": "Programar compromiso real (WhatsApp Oficial) para \"Taller Baja Pro y mi WhatsApp es\" el día \"Mañana\" a las 11:00 AM.",
+          "proposedArgs": {
+            "businessName": "Taller Baja Pro y mi WhatsApp es",
+            "scheduledDate": "Mañana",
+            "scheduledTime": "11:00 AM",
+            "channel": "WhatsApp Oficial",
+            "objective": "Demostración en vivo de Mini App + Placa NFC para Taller Mecánico y Refrigeración Automotriz"
+          },
+          "createdAt": "2026-11-28T14:54:11.355Z"
+        }
+      ],
+      "toolExecutions": [
+        {
+          "id": "tool-catalog-1795877651355-542p",
+          "toolName": "getServicesCatalog",
+          "executedAt": "2026-11-28T14:54:11.355Z",
+          "latencyMs": 2,
+          "status": "executed",
+          "requiresAuthorization": false,
+          "args": {
+            "categoryFilter": "todos"
+          },
+          "result": {
+            "packageFlagship": {
+              "name": "NEXO NEGOCIO EN CRECIMIENTO",
+              "authorizedPriceMxn": "$2,950 MXN",
+              "authorizedPriceUsd": "~$160 USD",
+              "commissionRate": "0% comisiones mensuales",
+              "deliveryTime": "5 días hábiles en Mexicali",
+              "includes": [
+                "Mini App Comercial Personalizada iOS 27",
+                "Catálogo Digital 100% Editable con Control de Productos",
+                "Placa Acrílica NFC NTAG215 + Código QR de Mostrador",
+                "Pedidos, Citas y Cotizaciones Directo a tu WhatsApp",
+                "Optimización de Google Business Profile Mexicali"
+              ]
+            },
+            "authorizedModules": [
+              {
+                "id": "mini-apps",
+                "code": "A",
+                "title": "Mini Apps Comerciales"
+              },
+              {
+                "id": "catalogos-digitales",
+                "code": "B",
+                "title": "Catálogos Digitales"
+              },
+              {
+                "id": "nexo-connect",
+                "code": "C",
+                "title": "NEXO CONNECT: QR + NFC"
+              },
+              {
+                "id": "google-business",
+                "code": "D",
+                "title": "Google Business Profile"
+              },
+              {
+                "id": "automatizacion",
+                "code": "E",
+                "title": "Automatización Comercial"
+              },
+              {
+                "id": "inteligencia-artificial",
+                "code": "F",
+                "title": "Inteligencia Artificial Comercial"
+              },
+              {
+                "id": "nexo-borderless",
+                "code": "G",
+                "title": "NEXO BORDERLESS: Bilingüe ES/EN + MXN/USD"
+              },
+              {
+                "id": "nexo-reservas",
+                "code": "H",
+                "title": "NEXO RESERVAS & CITAS EXPRESS"
+              },
+              {
+                "id": "nexo-menu-pickup",
+                "code": "I",
+                "title": "NEXO MENÚ & PICK-UP CACHANILLA"
+              },
+              {
+                "id": "nexo-lealtad-resenas",
+                "code": "J",
+                "title": "NEXO LEALTAD & RESEÑAS 5 ESTRELLAS"
+              },
+              {
+                "id": "nexo-ads-launchpad",
+                "code": "K",
+                "title": "NEXO ADS LAUNCHPAD: Tráfico Local"
+              },
+              {
+                "id": "nexo-b2b-industrial",
+                "code": "L",
+                "title": "NEXO B2B & PROVEEDURÍA INDUSTRIAL"
+              }
+            ],
+            "totalAuthorizedModules": 12
+          }
+        },
+        {
+          "id": "tool-analyze-1795877651355-5lo7",
+          "toolName": "analyzeBusiness",
+          "executedAt": "2026-11-28T14:54:11.355Z",
+          "latencyMs": 4,
+          "status": "executed",
+          "requiresAuthorization": false,
+          "args": {
+            "businessType": "Tengo un taller mecánico en Mexicali sin presencia digital. Mi negocio se llama",
+            "businessName": "Taller Baja Pro y mi WhatsApp es",
+            "currentDigitalPresence": "Sin presencia digital estructurada: depende únicamente del paso vehicular y recomendaciones de boca en boca, siendo invisible cuando conductores en Mexicali buscan urgencias mecánicas o de A/C en Google."
+          },
+          "result": {
+            "businessType": "Taller Mecánico y Refrigeración Automotriz",
+            "businessName": "Taller Baja Pro y mi WhatsApp es",
+            "digitalPresenceDiagnosis": "Sin presencia digital estructurada: depende únicamente del paso vehicular y recomendaciones de boca en boca, siendo invisible cuando conductores en Mexicali buscan urgencias mecánicas o de A/C en Google.",
+            "salesProblemsDetected": [
+              "Invisibilidad en búsquedas de urgencia (\"taller mecánico cerca de mí\" o \"reparación A/C Mexicali\"): los clientes nuevos terminan en talleres competidores que sí aparecen en Google Maps.",
+              "Falta de confianza inicial por ausencia de paquetes con precios base claros (afinación, frenos, diagnóstico por computadora, carga de A/C).",
+              "Cero retención programada: cuando un auto sale del taller, no existe un registro digital para recordarle su próximo servicio a los 3 o 6 meses."
+            ],
+            "digitizationOpportunities": [
+              "Desplegar Mini App Automotriz con paquetes preventivos y botón de pre-diagnóstico (marca, modelo, año y falla) directo a WhatsApp.",
+              "Posicionar Google Business Profile + Placa Acrílica NFC en recepción para acumular reseñas 5 estrellas verificadas al entregar cada vehículo.",
+              "Activar Mini-CRM en WhatsApp para enviar recordatorios de mantenimiento antes del verano extremo de Mexicali (50°C)."
+            ],
+            "recommendedArchitectureSummary": "Paquete NEXO NEGOCIO EN CRECIMIENTO ($2,950 MXN) integrando Módulo A (Mini App Automotriz), Módulo D (Google Business Profile), Módulo C/J (Placa NFC de Recepción y Reseñas 5★) y Módulo H (Recepción de Citas con datos del auto a WhatsApp).",
+            "mexicaliMarketFactor": "En Mexicali el parque vehicular requiere mantenimiento intensivo por temperaturas de hasta 50°C; con solo 3 a 4 servicios preventivos captados por Google Maps y WhatsApp se recupera el 100% de la inversión."
+          }
+        },
+        {
+          "id": "tool-mkt-1795877651355-td4d",
+          "toolName": "createMarketingPlan",
+          "executedAt": "2026-11-28T14:54:11.355Z",
+          "latencyMs": 3,
+          "status": "executed",
+          "requiresAuthorization": false,
+          "args": {
+            "businessType": "Taller Mecánico y Refrigeración Automotriz",
+            "primaryGoal": "Tengo un taller mecánico en Mexicali sin presencia digital. Mi negocio se llama Taller Baja Pro y mi WhatsApp es 686 111 2233."
+          },
+          "result": {
+            "planId": "MKT-TALLER-MX0J6OBF",
+            "businessType": "Taller Mecánico y Refrigeración Automotriz",
+            "hookOffer": "Oferta Gancho de Entrada: \"Check-Up Preventivo de 15 Puntos + Escaneo Digital al Agendar desde nuestra Mini App\".",
+            "averageTicketStrategy": "Empaquetar reparaciones sueltas en 3 Paquetes de Mantenimiento (Básico, Verano A/C 50°C y Mayor con Frenos) para elevar el ticket promedio un +35%.",
+            "nfcQrCounterStrategy": "Colocar Placa Acrílica NFC en el mostrador de entrega de llaves: al recoger su auto funcionando, el cliente acerca su celular 1 segundo y publica su reseña 5 estrellas en Google Maps.",
+            "whatsappRetentionFlow": "Etiquetar cada vehículo por mes de servicio en WhatsApp para disparar recordatorio automático a los 90 días (\"Toca aquí para agendar tu revisión trimestral con 10% de descuento\").",
+            "localTrafficAction": "Optimización geolocalizada en Google Maps para corredores de alta densidad en Mexicali (Blvd. Lázaro Cárdenas, López Mateos, Anáhuac e Industrial)."
+          }
+        },
+        {
+          "id": "tool-proposal-1795877651355-5em6",
+          "toolName": "generateProposal",
+          "executedAt": "2026-11-28T14:54:11.355Z",
+          "latencyMs": 4,
+          "status": "executed",
+          "requiresAuthorization": false,
+          "args": {
+            "businessName": "Taller Baja Pro y mi WhatsApp es",
+            "businessType": "Taller Mecánico y Refrigeración Automotriz"
+          },
+          "result": {
+            "proposalId": "PROP-NEXO-MXL-MX0J6OBF",
+            "createdAt": "2026-11-28T14:54:11.355Z",
+            "businessName": "Taller Baja Pro y mi WhatsApp es",
+            "businessType": "Taller Mecánico y Refrigeración Automotriz",
+            "recommendedPackageName": "Paquete NEXO NEGOCIO EN CRECIMIENTO — Edición Taller & Servicios",
+            "authorizedInvestmentMxn": "$2,950 MXN (Pago único · 0% comisiones mensuales)",
+            "authorizedInvestmentUsd": "~$160 USD",
+            "deliveryDays": "5 días hábiles llave en mano en Mexicali",
+            "includedServices": [
+              {
+                "code": "Módulo A + B",
+                "title": "Mini App Comercial Automotriz & Catálogo de Paquetes",
+                "purpose": "Exhibir servicios, garantías y precios base sin instalar aplicaciones."
+              },
+              {
+                "code": "Módulo H",
+                "title": "Pre-Filtro de Citas y Falla por WhatsApp",
+                "purpose": "Recibir marca, modelo, año, síntoma y horario deseado listo en tu WhatsApp."
+              },
+              {
+                "code": "Módulo C + J",
+                "title": "Placa Acrílica NFC NTAG215 + QR de Mostrador y Reseñas 5★",
+                "purpose": "Convertir cada entrega de auto en reseñas 5 estrellas en Google Maps."
+              },
+              {
+                "code": "Módulo D",
+                "title": "Alta y Optimización de Google Business Profile Mexicali",
+                "purpose": "Aparecer cuando conductores busquen taller mecánico o A/C en tu zona."
+              }
+            ],
+            "estimatedRoiMexicali": "Recuperación total en 12 a 18 días (con solo 3 a 4 servicios preventivos o cargas de A/C captados por la plataforma).",
+            "nextStepCallToAction": "Autorizar el registro del taller y agendar una demostración de 10 minutos con tu propia Mini App automotriz."
+          }
+        },
+        {
+          "id": "tool-reglead-pending-1795877651355",
+          "toolName": "registerLead",
+          "executedAt": "2026-11-28T14:54:11.355Z",
+          "latencyMs": 2,
+          "status": "awaiting_authorization",
+          "requiresAuthorization": true,
+          "authorizedByUser": false,
+          "args": {
+            "businessName": "Taller Baja Pro y mi WhatsApp es",
+            "contactName": "Propietario",
+            "businessType": "Taller Mecánico y Refrigeración Automotriz",
+            "phoneOrWhatsapp": "686 111 2233",
+            "needDescription": "Tengo un taller mecánico en Mexicali sin presencia digital. Mi negocio se llama Taller Baja Pro y mi WhatsApp es 686 111 2233."
+          },
+          "result": {
+            "status": "AWAITING_USER_AUTHORIZATION",
+            "message": "Acción preparada y retenida por protocolo de seguridad: esperando autorización del usuario para guardar el prospecto en el CRM.",
+            "actionId": "auth-lead-mx0j6obf"
+          }
+        },
+        {
+          "id": "tool-followup-pending-1795877651355",
+          "toolName": "scheduleFollowUp",
+          "executedAt": "2026-11-28T14:54:11.355Z",
+          "latencyMs": 2,
+          "status": "awaiting_authorization",
+          "requiresAuthorization": true,
+          "authorizedByUser": false,
+          "args": {
+            "businessName": "Taller Baja Pro y mi WhatsApp es",
+            "scheduledDate": "Mañana",
+            "scheduledTime": "11:00 AM",
+            "channel": "WhatsApp Oficial",
+            "objective": "Demostración en vivo de Mini App + Placa NFC para Taller Mecánico y Refrigeración Automotriz"
+          },
+          "result": {
+            "status": "AWAITING_USER_AUTHORIZATION",
+            "message": "Compromiso preparado: esperando autorización explícita del cliente antes de agendar el seguimiento.",
+            "actionId": "auth-followup-mx0j6obf"
+          }
+        },
+        {
+          "id": "tool-status-1795877651355-b5zb",
+          "toolName": "getLeadStatus",
+          "executedAt": "2026-11-28T14:54:11.355Z",
+          "latencyMs": 2,
+          "status": "executed",
+          "requiresAuthorization": false,
+          "args": {
+            "businessId": "test_control_seguridad_mxl"
+          },
+          "result": {
+            "businessId": "test_control_seguridad_mxl",
+            "businessName": "Taller Baja Pro y mi WhatsApp es",
+            "businessType": "Taller Mecánico y Refrigeración Automotriz",
+            "isLeadRegisteredInCrm": false,
+            "registeredLeadId": null,
+            "crmLeadStatus": "no_registrado",
+            "hasActiveAnalysis": true,
+            "hasActiveProposal": true,
+            "proposalId": "PROP-NEXO-MXL-MX0J6OBF",
+            "hasActiveMarketingPlan": true,
+            "scheduledFollowUpsCount": 0,
+            "pendingAuthorizationsCount": 2,
+            "completedObjectivesCount": 4,
+            "completedObjectives": [
+              "prospecto_identificado",
+              "necesidad_detectada",
+              "solucion_recomendada",
+              "propuesta_presentada"
+            ],
+            "currentObjective": "demostracion_solicitada",
+            "saleClosedConfirmed": false
+          }
+        }
+      ],
+      "updatedAt": "2026-11-28T14:54:11.355Z",
+      "latestAnalysis": {
+        "businessType": "Taller Mecánico y Refrigeración Automotriz",
+        "businessName": "Taller Baja Pro y mi WhatsApp es",
+        "digitalPresenceDiagnosis": "Sin presencia digital estructurada: depende únicamente del paso vehicular y recomendaciones de boca en boca, siendo invisible cuando conductores en Mexicali buscan urgencias mecánicas o de A/C en Google.",
+        "salesProblemsDetected": [
+          "Invisibilidad en búsquedas de urgencia (\"taller mecánico cerca de mí\" o \"reparación A/C Mexicali\"): los clientes nuevos terminan en talleres competidores que sí aparecen en Google Maps.",
+          "Falta de confianza inicial por ausencia de paquetes con precios base claros (afinación, frenos, diagnóstico por computadora, carga de A/C).",
+          "Cero retención programada: cuando un auto sale del taller, no existe un registro digital para recordarle su próximo servicio a los 3 o 6 meses."
+        ],
+        "digitizationOpportunities": [
+          "Desplegar Mini App Automotriz con paquetes preventivos y botón de pre-diagnóstico (marca, modelo, año y falla) directo a WhatsApp.",
+          "Posicionar Google Business Profile + Placa Acrílica NFC en recepción para acumular reseñas 5 estrellas verificadas al entregar cada vehículo.",
+          "Activar Mini-CRM en WhatsApp para enviar recordatorios de mantenimiento antes del verano extremo de Mexicali (50°C)."
+        ],
+        "recommendedArchitectureSummary": "Paquete NEXO NEGOCIO EN CRECIMIENTO ($2,950 MXN) integrando Módulo A (Mini App Automotriz), Módulo D (Google Business Profile), Módulo C/J (Placa NFC de Recepción y Reseñas 5★) y Módulo H (Recepción de Citas con datos del auto a WhatsApp).",
+        "mexicaliMarketFactor": "En Mexicali el parque vehicular requiere mantenimiento intensivo por temperaturas de hasta 50°C; con solo 3 a 4 servicios preventivos captados por Google Maps y WhatsApp se recupera el 100% de la inversión."
+      },
+      "latestMarketingPlan": {
+        "planId": "MKT-TALLER-MX0J6OBF",
+        "businessType": "Taller Mecánico y Refrigeración Automotriz",
+        "hookOffer": "Oferta Gancho de Entrada: \"Check-Up Preventivo de 15 Puntos + Escaneo Digital al Agendar desde nuestra Mini App\".",
+        "averageTicketStrategy": "Empaquetar reparaciones sueltas en 3 Paquetes de Mantenimiento (Básico, Verano A/C 50°C y Mayor con Frenos) para elevar el ticket promedio un +35%.",
+        "nfcQrCounterStrategy": "Colocar Placa Acrílica NFC en el mostrador de entrega de llaves: al recoger su auto funcionando, el cliente acerca su celular 1 segundo y publica su reseña 5 estrellas en Google Maps.",
+        "whatsappRetentionFlow": "Etiquetar cada vehículo por mes de servicio en WhatsApp para disparar recordatorio automático a los 90 días (\"Toca aquí para agendar tu revisión trimestral con 10% de descuento\").",
+        "localTrafficAction": "Optimización geolocalizada en Google Maps para corredores de alta densidad en Mexicali (Blvd. Lázaro Cárdenas, López Mateos, Anáhuac e Industrial)."
+      },
+      "latestProposal": {
+        "proposalId": "PROP-NEXO-MXL-MX0J6OBF",
+        "createdAt": "2026-11-28T14:54:11.355Z",
+        "businessName": "Taller Baja Pro y mi WhatsApp es",
+        "businessType": "Taller Mecánico y Refrigeración Automotriz",
+        "recommendedPackageName": "Paquete NEXO NEGOCIO EN CRECIMIENTO — Edición Taller & Servicios",
+        "authorizedInvestmentMxn": "$2,950 MXN (Pago único · 0% comisiones mensuales)",
+        "authorizedInvestmentUsd": "~$160 USD",
+        "deliveryDays": "5 días hábiles llave en mano en Mexicali",
+        "includedServices": [
+          {
+            "code": "Módulo A + B",
+            "title": "Mini App Comercial Automotriz & Catálogo de Paquetes",
+            "purpose": "Exhibir servicios, garantías y precios base sin instalar aplicaciones."
+          },
+          {
+            "code": "Módulo H",
+            "title": "Pre-Filtro de Citas y Falla por WhatsApp",
+            "purpose": "Recibir marca, modelo, año, síntoma y horario deseado listo en tu WhatsApp."
+          },
+          {
+            "code": "Módulo C + J",
+            "title": "Placa Acrílica NFC NTAG215 + QR de Mostrador y Reseñas 5★",
+            "purpose": "Convertir cada entrega de auto en reseñas 5 estrellas en Google Maps."
+          },
+          {
+            "code": "Módulo D",
+            "title": "Alta y Optimización de Google Business Profile Mexicali",
+            "purpose": "Aparecer cuando conductores busquen taller mecánico o A/C en tu zona."
+          }
+        ],
+        "estimatedRoiMexicali": "Recuperación total en 12 a 18 días (con solo 3 a 4 servicios preventivos o cargas de A/C captados por la plataforma).",
+        "nextStepCallToAction": "Autorizar el registro del taller y agendar una demostración de 10 minutos con tu propia Mini App automotriz."
+      }
+    }
+  }
+}

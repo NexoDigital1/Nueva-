@@ -1,0 +1,292 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 1. Hardened Global Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'hector_fotos4@hotmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isParentBusinessOwner(businessId) {
+      return exists(/databases/$(database)/documents/businesses/$(businessId)) &&
+        get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerUid == request.auth.uid;
+    }
+
+    // 2. Entity Validation Blueprints
+    function isValidBusinessWorkspace(data, businessId) {
+      return data.keys().hasAll([
+          'businessId',
+          'ownerUid',
+          'name',
+          'sector',
+          'colonia',
+          'whatsapp',
+          'githubRepo',
+          'dailyAiLimit',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'businessId',
+          'ownerUid',
+          'name',
+          'sector',
+          'colonia',
+          'whatsapp',
+          'githubRepo',
+          'dailyAiLimit',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.businessId is string && data.businessId == businessId && isValidId(data.businessId) &&
+        data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 && data.ownerUid == request.auth.uid &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.sector is string && data.sector.size() >= 2 && data.sector.size() <= 80 &&
+        data.colonia is string && data.colonia.size() >= 2 && data.colonia.size() <= 80 &&
+        data.whatsapp is string && data.whatsapp.size() >= 7 && data.whatsapp.size() <= 32 &&
+        data.githubRepo is string && data.githubRepo.size() <= 180 &&
+        data.dailyAiLimit is int && data.dailyAiLimit >= 1 && data.dailyAiLimit <= 5000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSalesProspect(data, businessId, prospectId) {
+      return data.keys().hasAll([
+          'prospectId',
+          'businessId',
+          'ownerUid',
+          'contactName',
+          'businessName',
+          'sector',
+          'colonia',
+          'phone',
+          'notes',
+          'status',
+          'aiScore',
+          'aiDiagnosis',
+          'recommendedSolution',
+          'nextFollowUpAction',
+          'whatsappScript',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'prospectId',
+          'businessId',
+          'ownerUid',
+          'contactName',
+          'businessName',
+          'sector',
+          'colonia',
+          'phone',
+          'notes',
+          'status',
+          'aiScore',
+          'aiDiagnosis',
+          'recommendedSolution',
+          'nextFollowUpAction',
+          'whatsappScript',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.prospectId is string && data.prospectId == prospectId && isValidId(data.prospectId) &&
+        data.businessId is string && data.businessId == businessId && isValidId(data.businessId) &&
+        data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 && data.ownerUid == request.auth.uid &&
+        data.contactName is string && data.contactName.size() >= 2 && data.contactName.size() <= 120 &&
+        data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 120 &&
+        data.sector is string && data.sector.size() >= 2 && data.sector.size() <= 80 &&
+        data.colonia is string && data.colonia.size() >= 2 && data.colonia.size() <= 80 &&
+        data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 32 &&
+        data.notes is string && data.notes.size() >= 2 && data.notes.size() <= 1000 &&
+        data.status is string && data.status.size() <= 20 && data.status in ['nuevo', 'calificado', 'seguimiento', 'cerrado'] &&
+        data.aiScore is int && data.aiScore >= 0 && data.aiScore <= 100 &&
+        data.aiDiagnosis is string && data.aiDiagnosis.size() <= 2000 &&
+        data.recommendedSolution is string && data.recommendedSolution.size() <= 160 &&
+        data.nextFollowUpAction is string && data.nextFollowUpAction.size() <= 500 &&
+        data.whatsappScript is string && data.whatsappScript.size() <= 1500 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAiActivityLog(data, businessId, logId) {
+      return data.keys().hasAll([
+          'logId',
+          'businessId',
+          'ownerUid',
+          'moduleId',
+          'action',
+          'level',
+          'latencyMs',
+          'tokensEstimated',
+          'detail',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'logId',
+          'businessId',
+          'ownerUid',
+          'moduleId',
+          'action',
+          'level',
+          'latencyMs',
+          'tokensEstimated',
+          'detail',
+          'createdAt'
+        ]) &&
+        data.logId is string && data.logId == logId && isValidId(data.logId) &&
+        data.businessId is string && data.businessId == businessId && isValidId(data.businessId) &&
+        data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 && data.ownerUid == request.auth.uid &&
+        data.moduleId is string && data.moduleId.size() <= 40 && data.moduleId in ['nexo-sales', 'nexo-marketing', 'nexo-app-builder', 'nexo-customer-care', 'nexo-analytics'] &&
+        data.action is string && data.action.size() >= 2 && data.action.size() <= 160 &&
+        data.level is string && data.level.size() <= 20 && data.level in ['info', 'success', 'warning', 'error'] &&
+        data.latencyMs is int && data.latencyMs >= 0 && data.latencyMs <= 600000 &&
+        data.tokensEstimated is int && data.tokensEstimated >= 0 && data.tokensEstimated <= 200000 &&
+        data.detail is string && data.detail.size() >= 1 && data.detail.size() <= 1200 &&
+        data.createdAt is timestamp;
+    }
+
+    // 3. Admins Collection (Read-Only Verification)
+    match /admins/{adminUid} {
+      allow get: if isVerifiedUser() && isValidId(adminUid) && request.auth.uid == adminUid;
+      allow list, create, update, delete: if false;
+    }
+
+    // 4. Business Workspaces Collection
+    match /businesses/{businessId} {
+      allow get: if isVerifiedUser() && isValidId(businessId) && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(businessId) &&
+        isValidBusinessWorkspace(incoming(), businessId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(businessId) &&
+        isValidBusinessWorkspace(incoming(), businessId) &&
+        (existing().ownerUid == request.auth.uid || isAdmin()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().businessId == existing().businessId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name',
+            'sector',
+            'colonia',
+            'whatsapp',
+            'githubRepo',
+            'dailyAiLimit',
+            'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedUser() && isValidId(businessId) && (existing().ownerUid == request.auth.uid || isAdmin());
+
+      // 5. Subcollection: Sales Prospects (NEXO SALES)
+      match /prospects/{prospectId} {
+        allow get: if isVerifiedUser() &&
+          isValidId(businessId) &&
+          isValidId(prospectId) &&
+          (existing().ownerUid == request.auth.uid || isAdmin()) &&
+          (isParentBusinessOwner(businessId) || isAdmin());
+        allow list: if isVerifiedUser() &&
+          (existing().ownerUid == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser() &&
+          isValidId(businessId) &&
+          isValidId(prospectId) &&
+          isValidSalesProspect(incoming(), businessId, prospectId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (isParentBusinessOwner(businessId) || isAdmin());
+        allow update: if isVerifiedUser() &&
+          isValidId(businessId) &&
+          isValidId(prospectId) &&
+          isValidSalesProspect(incoming(), businessId, prospectId) &&
+          (existing().ownerUid == request.auth.uid || isAdmin()) &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().businessId == existing().businessId &&
+          incoming().prospectId == existing().prospectId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (existing().status != 'cerrado' || isAdmin()) &&
+          (
+            isAdmin() ||
+            // Action 1: Qualification & AI Diagnosis update
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'aiScore',
+              'aiDiagnosis',
+              'recommendedSolution',
+              'nextFollowUpAction',
+              'whatsappScript',
+              'notes',
+              'updatedAt'
+            ]) ||
+            // Action 2: Contact profile update
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'contactName',
+              'businessName',
+              'sector',
+              'colonia',
+              'phone',
+              'notes',
+              'status',
+              'updatedAt'
+            ])
+          ) &&
+          (isParentBusinessOwner(businessId) || isAdmin());
+        allow delete: if isVerifiedUser() &&
+          isValidId(businessId) &&
+          isValidId(prospectId) &&
+          (existing().ownerUid == request.auth.uid || isAdmin()) &&
+          (isParentBusinessOwner(businessId) || isAdmin());
+      }
+
+      // 6. Subcollection: AI Activity & Error Logs (Append-Only)
+      match /activityLogs/{logId} {
+        allow get: if isVerifiedUser() &&
+          isValidId(businessId) &&
+          isValidId(logId) &&
+          (existing().ownerUid == request.auth.uid || isAdmin()) &&
+          (isParentBusinessOwner(businessId) || isAdmin());
+        allow list: if isVerifiedUser() &&
+          (existing().ownerUid == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser() &&
+          isValidId(businessId) &&
+          isValidId(logId) &&
+          isValidAiActivityLog(incoming(), businessId, logId) &&
+          incoming().createdAt == request.time &&
+          (isParentBusinessOwner(businessId) || isAdmin());
+        allow update, delete: if false;
+      }
+    }
+  }
+}

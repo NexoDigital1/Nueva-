@@ -1,0 +1,6 @@
+{
+  "name": "NEXO DIGITAL EXPERIENCE — Mexicali",
+  "description": "Plataforma comercial inteligente de NEXO DIGITAL MEXICALI. Mini apps comerciales, catálogos digitales, conexión QR + NFC, automatización y asistente NEXO AI.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
