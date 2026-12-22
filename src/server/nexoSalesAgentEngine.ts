@@ -1479,30 +1479,19 @@ export function registerNexoSalesAgentRoutes(params: {
     if (ai) {
       try {
         const geminiTurn = await Promise.race([
-          ai.models.generateContent({
-            model: 'gemini-4-hydrogen',
-            contents: [
-              {
-                role: 'user',
-                parts: [
-                  {
-                    text: `Mensaje del cliente en Mexicali: "${cleanMessage}"\n\nMemoria operativa actual del negocio (${memory.businessId}):\n- Giro: ${memory.businessType}\n- Nombre del negocio: ${memory.businessName || 'No proporcionado aún'}\n- WhatsApp: ${memory.phoneOrWhatsapp || 'No proporcionado aún'}\n- Problemas detectados por analyzeBusiness(): ${memory.detectedProblems.join(' | ')}\n- Plan de marketing creado por createMarketingPlan(): Oferta gancho="${memory.latestMarketingPlan?.hookOffer}", Ticket promedio="${memory.latestMarketingPlan?.averageTicketStrategy}"\n- Propuesta generada por generateProposal(): ${memory.latestProposal?.proposalId} — ${memory.latestProposal?.recommendedPackageName} (${memory.latestProposal?.authorizedInvestmentMxn})\n\nRedacta una respuesta comercial ejecutiva, persuasiva sin presionar y directa (máximo 4 bloques breves en Markdown) donde presentes el diagnóstico, la estrategia, la propuesta oficial con precios reales y pidas autorización para registrar el prospecto y agendar la demostración. NO hagas preguntas de datos que el cliente ya dio.`,
-                  },
-                ],
-              },
-            ],
-            config: {
-              thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-              tools: [{ functionDeclarations: NEXO_SALES_AGENT_TOOL_DECLARATIONS }],
-              systemInstruction:
-                'Eres el AGENTE DE VENTAS Y ESTRATEGIA DIGITAL de NEXO DIGITAL MEXICALI. No eres un chatbot genérico. Tienes memoria operativa, herramientas conectadas al backend (getServicesCatalog, analyzeBusiness, createMarketingPlan, generateProposal, registerLead, scheduleFollowUp, getLeadStatus) y objetivos comerciales claros. Habla con autoridad comercial en Mexicali, sin rodeos, sin inventar precios fuera del catálogo oficial ($2,950 MXN Paquete NEXO Negocio en Crecimiento, 0% comisiones, entrega en 5 días) y solicita siempre autorización antes de registrar el prospecto o programar el seguimiento.',
-            },
+          ai.interactions.create({
+            model: 'gemini-3.5-flash-lite',
+            system_instruction:
+              'Eres el AGENTE DE VENTAS Y ESTRATEGIA DIGITAL de NEXO DIGITAL MEXICALI. No eres un chatbot genérico. Tienes memoria operativa, herramientas conectadas al backend (getServicesCatalog, analyzeBusiness, createMarketingPlan, generateProposal, registerLead, scheduleFollowUp, getLeadStatus) y objetivos comerciales claros. Habla con autoridad comercial en Mexicali, sin rodeos, sin inventar precios fuera del catálogo oficial y solicita siempre autorización antes de registrar el prospecto o programar el seguimiento.',
+            input: `Mensaje del cliente en Mexicali: "${cleanMessage}"\n\nMemoria operativa actual del negocio (${memory.businessId}):\n- Giro: ${memory.businessType}\n- Nombre del negocio: ${memory.businessName || 'No proporcionado aún'}\n- WhatsApp: ${memory.phoneOrWhatsapp || 'No proporcionado aún'}\n- Problemas detectados por analyzeBusiness(): ${memory.detectedProblems.join(' | ')}\n- Plan de marketing creado por createMarketingPlan(): Oferta gancho="${memory.latestMarketingPlan?.hookOffer}", Ticket promedio="${memory.latestMarketingPlan?.averageTicketStrategy}"\n- Propuesta generada por generateProposal(): ${memory.latestProposal?.proposalId} — ${memory.latestProposal?.recommendedPackageName} (${memory.latestProposal?.authorizedInvestmentMxn})\n\nRedacta una respuesta comercial ejecutiva, persuasiva sin presionar y directa (máximo 4 bloques breves en Markdown) donde presentes el diagnóstico, la estrategia, la propuesta oficial y pidas autorización para registrar el prospecto y agendar la demostración. NO hagas preguntas de datos que el cliente ya dio.`,
+            store: false,
           }),
-          new Promise<null>((resolve) => setTimeout(() => resolve(null), 4200)),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 5000)),
         ]);
 
-        if (geminiTurn && geminiTurn.text && geminiTurn.text.trim().length > 80) {
-          finalReply = geminiTurn.text.trim();
+        const liveText = geminiTurn?.output_text?.trim() || '';
+        if (liveText.length > 80) {
+          finalReply = liveText;
         }
       } catch {
         // Mantener respuesta ejecutiva respaldada por las herramientas reales del backend
@@ -1790,4 +1779,209 @@ export function registerNexoSalesAgentRoutes(params: {
       objectives: buildObjectivesSteps(memory),
     });
   });
+
+  // ==========================================================================
+  // RUTA 5: POST /api/proposals/generate (Y ALIAS /api/nexo-ai/agent/generate-proposal)
+  // Genera una propuesta comercial estructurada lista para vista previa y exportación PDF
+  // a partir de los datos recolectados del prospecto (Lead Data).
+  // ==========================================================================
+  const handleGenerateStructuredProposal = (req: import('express').Request, res: import('express').Response) => {
+    const startedAt = Date.now();
+    const {
+      businessId: rawBusinessId,
+      businessName: rawBusinessName,
+      contactName: rawContactName,
+      businessType: rawBusinessType,
+      productsOrServices: rawProductsOrServices,
+      phoneOrWhatsapp: rawPhoneOrWhatsapp,
+      interestedSolution: rawInterestedSolution,
+      needDescription: rawNeedDescription,
+      colonia: rawColonia,
+      currentDigitalPresence: rawDigitalPresence,
+    } = (req.body || {}) as {
+      businessId?: string;
+      businessName?: string;
+      contactName?: string;
+      businessType?: string;
+      productsOrServices?: string;
+      phoneOrWhatsapp?: string;
+      interestedSolution?: string;
+      needDescription?: string;
+      colonia?: string;
+      currentDigitalPresence?: string;
+    };
+
+    const config = getPlatformConfig();
+    const derivedBusinessId = sanitizeBusinessId(
+      rawBusinessId || rawBusinessName || rawBusinessType || 'propuesta_comercial_mxl'
+    );
+    const memory = getOrCreateBusinessMemory(derivedBusinessId);
+
+    const bName = String(
+      rawBusinessName || memory.businessName || 'Comercio Asociado en Mexicali'
+    ).trim();
+    const cName = String(
+      rawContactName || memory.contactName || 'Propietario / Dirección Comercial'
+    ).trim();
+    const bType = String(
+      rawBusinessType || memory.businessType || 'Comercio y Servicios en Mexicali'
+    ).trim();
+    const products = String(
+      rawProductsOrServices || bType
+    ).trim();
+    const phone = String(
+      rawPhoneOrWhatsapp || memory.phoneOrWhatsapp || '686 281 3710'
+    ).trim();
+    const solution = String(
+      rawInterestedSolution ||
+        memory.recommendedPackage ||
+        config.growthPackageTitle ||
+        'Paquete NEXO NEGOCIO EN CRECIMIENTO'
+    ).trim();
+    const needDesc = String(
+      rawNeedDescription ||
+        memory.primaryGoal ||
+        `Digitalizar catálogo, automatizar pedidos por WhatsApp y activar placa NFC en mostrador para ${bName}.`
+    ).trim();
+    const colonia = String(rawColonia || 'Mexicali, B.C.').trim();
+    const digitalPresence = String(
+      rawDigitalPresence || memory.currentDigitalPresence || ''
+    ).trim();
+
+    memory.businessName = bName;
+    memory.contactName = cName;
+    memory.businessType = bType;
+    memory.phoneOrWhatsapp = phone;
+    if (digitalPresence) {
+      memory.currentDigitalPresence = digitalPresence;
+    }
+
+    const combinedContextMessage = [
+      bName,
+      bType,
+      products,
+      solution,
+      needDesc,
+      colonia,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+
+    const analyzeRecord = executeToolAnalyzeBusiness(
+      memory,
+      {
+        businessType: bType,
+        businessName: bName,
+        currentDigitalPresence: digitalPresence,
+        primaryPainPoint: needDesc,
+      },
+      combinedContextMessage
+    );
+
+    const marketingRecord = executeToolCreateMarketingPlan(
+      memory,
+      {
+        businessType: bType,
+        primaryGoal: needDesc,
+      },
+      combinedContextMessage
+    );
+
+    const proposalRecord = executeToolGenerateProposal(
+      memory,
+      {
+        businessName: bName,
+        businessType: bType,
+        focusProblem: needDesc,
+      },
+      combinedContextMessage
+    );
+
+    saveAgentStore(agentStore);
+
+    const issuedAt = new Date();
+    const validUntil = new Date(issuedAt.getTime() + 10 * 24 * 60 * 60 * 1000);
+    const proposal = memory.latestProposal!;
+    const analysis = memory.latestAnalysis!;
+    const marketingPlan = memory.latestMarketingPlan!;
+
+    const structuredPdfProposal = {
+      ok: true,
+      proposalId: proposal.proposalId,
+      businessId: memory.businessId,
+      issuedAtIso: issuedAt.toISOString(),
+      issuedDateFormatted: issuedAt.toLocaleDateString('es-MX', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+      }),
+      validUntilFormatted: validUntil.toLocaleDateString('es-MX', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+      }),
+      latencyMs: Math.max(4, Date.now() - startedAt),
+      client: {
+        businessName: bName,
+        contactName: cName,
+        businessType: analysis.businessType || bType,
+        productsOrServices: products,
+        phoneOrWhatsapp: phone,
+        interestedSolution: solution,
+        needDescription: needDesc,
+        colonia,
+      },
+      agency: {
+        brandName: config.brandName || 'NEXO DIGITAL MEXICALI',
+        cityLabel: config.cityLabel || 'Mexicali, Baja California, México',
+        officialWhatsapp: config.officialWhatsapp || '686 281 3710',
+        contactEmail: config.contactEmail || 'contacto@nexodigitalmexicali.com',
+        shortLinkUrl: 'https://is.gd/nexodigitalmexicali',
+        qrImageUrl: '/qr-nexo-digital-mexicali.png',
+      },
+      proposal,
+      analysis,
+      marketingPlan,
+      financials: {
+        packageName: proposal.recommendedPackageName,
+        oneTimeInvestmentMxn: proposal.authorizedInvestmentMxn || '$2,950 MXN',
+        oneTimeInvestmentUsd: proposal.authorizedInvestmentUsd || '~$165 USD',
+        monthlyCommission: '0% comisiones por pedido o cita',
+        hostingYearOne: 'Alojamiento SSL + Subdominio Dedicado Incluido (1er Año)',
+        paymentTerms: '50% al autorizar inicio de desarrollo · 50% contra entrega funcionando en 5 días hábiles',
+        guarantee: 'Garantía Triple NEXO: Carga < 1s · Entrega en 5 días · 30 días de ajustes sin costo',
+      },
+      deliverySchedule: [
+        {
+          day: 'Día 1–2',
+          stage: 'Arquitectura & Identidad Comercial iOS 27',
+          deliverable: `Configuración de la Mini App de ${bName} con paleta de marca, logotipo y catálogo de ${products}.`,
+        },
+        {
+          day: 'Día 3',
+          stage: 'Automatización de Pedidos y Citas en WhatsApp',
+          deliverable: `Conexión directa al WhatsApp ${phone} con notas de pedido estructuradas y doble moneda MXN/USD.`,
+        },
+        {
+          day: 'Día 4',
+          stage: 'Codificación de Placa Acrílica NFC NTAG215 + QR',
+          deliverable: 'Grabación de chip sin contacto y código QR de alta densidad para mostrador y tarjetas en Mexicali.',
+        },
+        {
+          day: 'Día 5',
+          stage: 'Entrega en Sucursal, Capacitación y Lanzamiento',
+          deliverable: 'Instalación física, entrega de enlace dedicado (/c/tu-negocio) y capacitación de panel autoadministrable.',
+        },
+      ],
+      toolExecutions: [analyzeRecord, marketingRecord, proposalRecord],
+      objectives: buildObjectivesSteps(memory),
+      memory,
+    };
+
+    res.json(structuredPdfProposal);
+  };
+
+  app.post('/api/proposals/generate', handleGenerateStructuredProposal);
+  app.post('/api/nexo-ai/agent/generate-proposal', handleGenerateStructuredProposal);
 }
+

@@ -8,6 +8,8 @@ import {
   Compass,
   FileText,
   Layers,
+  MapPin,
+  Megaphone,
   MessageCircle,
   Mic,
   MicOff,
@@ -33,6 +35,77 @@ import { createSectionRevealVariants } from '../utils/motionVariants.ts';
 import { ParallaxSectionBackground } from './ParallaxSectionBackground.tsx';
 import { VoiceDictationButton } from './VoiceDictationButton.tsx';
 import { NexoSalesAgentConsole } from './NexoSalesAgentConsole.tsx';
+import { NexoRobotAvatar } from './NexoRobotAvatar.tsx';
+import { NexoGoogleMapsExpertPanel } from './NexoGoogleMapsExpertPanel.tsx';
+import { NexoGoogleAdsExpertPanel } from './NexoGoogleAdsExpertPanel.tsx';
+import type { GoogleAdsBusinessProfileOption } from '../types/googleAdsExpert.ts';
+import {
+  extractFirstSpokenSentence,
+  hasCachedPcmClip,
+  MobileStreamingVoicePlayer,
+  prefetchStreamingPcmClip,
+  transcribeRecordedAudioBlob,
+  unlockMobileAudioContext,
+} from '../utils/mobileVoiceEngine.ts';
+
+// Subcomponente aislado (React.memo) para evitar re-renderizar los 3,000+ nodos de NexoAiSection en cada tecla en móvil
+const AvatarCustomQueryBar = React.memo(
+  ({
+    consultantName,
+    isSending,
+    voiceAutoSpeakEnabled,
+    onSubmitQuery,
+  }: {
+    consultantName: string;
+    isSending: boolean;
+    voiceAutoSpeakEnabled: boolean;
+    onSubmitQuery: (query: string, fromVoice: boolean) => void;
+  }) => {
+    const [queryText, setQueryText] = useState('');
+
+    return (
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const trimmed = queryText.trim();
+          if (!trimmed || isSending) return;
+          unlockMobileAudioContext();
+          setQueryText('');
+          onSubmitQuery(trimmed, voiceAutoSpeakEnabled);
+        }}
+        className="relative z-10 pt-3 border-t border-slate-800/90 flex flex-wrap sm:flex-nowrap items-center gap-2"
+      >
+        <input
+          type="text"
+          value={queryText}
+          onChange={(e) => setQueryText(e.target.value)}
+          disabled={isSending}
+          placeholder={`Pregúntale a ${consultantName} sobre combos, ROI o competencia en Mexicali...`}
+          className="flex-1 min-w-[180px] rounded-xl bg-slate-950 border border-slate-700/90 px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+        />
+        <VoiceDictationButton
+          variant="dark"
+          label="Hablar"
+          disabled={isSending}
+          onTranscript={(dictated) => {
+            unlockMobileAudioContext();
+            setQueryText('');
+            onSubmitQuery(dictated, voiceAutoSpeakEnabled);
+          }}
+        />
+        <button
+          type="submit"
+          disabled={isSending || !queryText.trim()}
+          className="px-4 py-2.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] disabled:opacity-50 text-white text-xs font-bold transition-colors inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+        >
+          <span>Consultar Estrategia</span>
+          <Send className="h-3.5 w-3.5" />
+        </button>
+      </form>
+    );
+  }
+);
+AvatarCustomQueryBar.displayName = 'AvatarCustomQueryBar';
 
 interface VoiceSpeechRecognitionResultItem {
   transcript: string;
@@ -76,6 +149,9 @@ interface NexoAiSectionProps {
   aiMode: 'LIVE_AI' | 'DEMO_FALLBACK';
   faqs: FaqItem[];
   officialWhatsapp?: string;
+  businessName?: string;
+  cityLabel?: string;
+  businessProfiles?: GoogleAdsBusinessProfileOption[];
   onApplySummaryToLeadForm: (summary: {
     businessType: string;
     interestedSolution: string;
@@ -100,7 +176,7 @@ const QUICK_BUSINESS_PRESETS = [
 ];
 
 interface MexicaliAvatarConsultant {
-  id: 'valeria' | 'santiago';
+  id: 'nexo-growth' | 'nexo-roi';
   name: string;
   roleTitle: string;
   specialtyBadge: string;
@@ -143,30 +219,30 @@ interface MexicaliPymeAvatarPlaybook {
 
 const MEXICALI_AVATAR_CONSULTANTS: MexicaliAvatarConsultant[] = [
   {
-    id: 'valeria',
-    name: 'Lic. Valeria Garza',
-    roleTitle: 'Consultora Senior de Growth Marketing & ROI Mexicali',
-    specialtyBadge: 'ESTRATEGIA DE ROI, TICKET PROMEDIO Y COMPETITIVIDAD LOCAL',
-    credentials: '+180 negocios escalados en Mexicali · Especialista en Combos Gancho (+30% Ticket) y Retención WhatsApp',
+    id: 'nexo-growth',
+    name: 'NEXO · Growth & Ticket MXL',
+    roleTitle: 'Estratega Digital de Combos Gancho & Retención WhatsApp',
+    specialtyBadge: 'MODO GROWTH · TICKET PROMEDIO Y COMPETITIVIDAD LOCAL',
+    credentials: 'Especialista en Combos Gancho (+30% Ticket), Catálogos Visuales y Retención Directa en WhatsApp',
     corridors: 'Zona Dorada · San Pedro · Col. Nueva · Centro Cívico · Nuevo Mexicali',
     voicePersona: 'Kore',
     accentGradient: 'from-cyan-500 via-sky-500 to-blue-600',
     avatarBadgeColor: 'text-cyan-300 border-cyan-400/40 bg-cyan-500/15',
     greetingQuote:
-      'En Mexicali, para superar a tu competencia local no necesitas gastar miles en pauta sin retorno: empaquetamos tus productos en tres Combos Gancho para subir un treinta por ciento tu ticket promedio y capturamos en WhatsApp a cada cliente que pisa tu mostrador.',
+      'En Mexicali, para superar a tu competencia local no necesitas quemar presupuesto en anuncios sin retorno: empaquetamos tus productos en tres Combos Gancho para elevar tu ticket promedio y convertimos a cada cliente presencial en comprador recurrente por WhatsApp.',
   },
   {
-    id: 'santiago',
-    name: 'Ing. Santiago Reyes',
-    roleTitle: 'Consultor Estratégico de ROI Comercial & Competitividad MXL',
-    specialtyBadge: 'INGENIERÍA DE RETORNO EN 14–21 DÍAS Y MERCADO FRONTERIZO',
-    credentials: 'Especialista en Punto de Equilibrio PyME, Pick-Up 0% Comisión, NFC 5★ y Captación Calexico/Yuma',
+    id: 'nexo-roi',
+    name: 'NEXO · ROI & Frontera MXL',
+    roleTitle: 'Estratega de Pick-Up 0% Comisión, Google Maps NFC y Mercado Binacional',
+    specialtyBadge: 'MODO ROI · RETORNO EN 14–21 DÍAS Y ZONA FRONTERIZA',
+    credentials: 'Especialista en Punto de Equilibrio PyME, Pick-Up 0% Comisión, Google Maps Oficial NFC y Captación Calexico/Yuma',
     corridors: 'Blvd. Lázaro Cárdenas · Zona Médica · Garita Centro/Oriente · Independencia',
     voicePersona: 'Puck',
-    accentGradient: 'from-amber-500 via-cyan-500 to-sky-600',
-    avatarBadgeColor: 'text-amber-300 border-amber-400/40 bg-amber-500/15',
+    accentGradient: 'from-sky-500 via-cyan-500 to-blue-700',
+    avatarBadgeColor: 'text-sky-200 border-sky-400/40 bg-sky-500/15',
     greetingQuote:
-      'Con solo dos pedidos o citas adicionales al día cerrados en tu WhatsApp con cero por ciento de comisión, recuperas los dos mil novecientos cincuenta pesos de tu sistema en menos de tres semanas y dejas atrás a los competidores lentos de tu zona.',
+      'Con solo dos pedidos o citas adicionales al día cerrados directo en tu WhatsApp con cero por ciento de comisión, aceleras tu retorno en pocas semanas y superas a los competidores lentos de tu corredor comercial en Mexicali.',
   },
 ];
 
@@ -177,30 +253,30 @@ const MEXICALI_PYME_AVATAR_PLAYBOOKS: MexicaliPymeAvatarPlaybook[] = [
     businessType: 'Tienda / Abarrotes / Minisúper en Mexicali',
     emoji: '🛒',
     corridorFocus: 'Colonias residenciales, fraccionamientos y avenidas comerciales MXL',
-    roiEstimate: 'Recuperación en 14–21 días (con 2 pedidos extra al día)',
-    ticketLift: '+32% en ticket promedio con Combos Gancho',
-    recommendedPackage: 'NEXO NEGOCIO EN CRECIMIENTO ($2,950 MXN)',
+    roiEstimate: 'Retorno acelerado con pedidos recurrentes por colonia',
+    ticketLift: 'Elevación de ticket promedio con Combos Gancho',
+    recommendedPackage: 'Ecosistema NEXO Negocio en Crecimiento (a medida)',
     executiveHeadline:
       'Convierte a los vecinos de tu colonia en clientes recurrentes que piden paquetes completos por WhatsApp.',
     spokenPitch:
-      'En tu tienda o minisúper en Mexicali, la ganancia real está en subir tu ticket de sesenta pesos a más de doscientos cincuenta pesos armando tres combos gancho de fin de semana. Con tu placa inteligente en la caja, cada vecino que entra se une a tu club de ofertas en WhatsApp y te pide directo desde su casa.',
+      'En tu tienda o minisúper en Mexicali, la ganancia real está en pasar de artículos sueltos a paquetes completos armando tres combos gancho de fin de semana. Con tu placa inteligente en la caja, cada vecino que entra guarda tu catálogo y te pide directo desde su casa.',
     roiFormulaScript:
-      'Hagamos la matemática de retorno para tu tienda en Mexicali: al subir tu ticket promedio en ochenta pesos mediante combos familiares y cerrar solo dos pedidos adicionales al día por WhatsApp, generas cuatro mil ochocientos pesos extra al mes. Tu inversión de dos mil novecientos cincuenta pesos queda pagada en dieciocho días.',
+      'Para mejorar la rentabilidad en tu tienda de Mexicali, el secreto está en dos palancas medibles: subir el valor de cada compra mediante combos familiares y cerrar pedidos Pick-Up directo a tu WhatsApp sin pagar comisiones a intermediarios. Nuestro equipo te ayuda a simular el punto de equilibrio según tu ticket real.',
     competitiveEdgeScript:
-      'Para ganarle a las tiendas de cadena y abarrotes vecinos en tu colonia de Mexicali, tu ventaja competitiva es el apartado Pick-Up sin fila: con el calor de cincuenta grados, el vecino prefiere pedirte su combo por WhatsApp en veinte segundos y solo pasar a recogerlo listo en bolsa.',
+      'Para destacar frente a cadenas y abarrotes vecinos en tu colonia de Mexicali, tu ventaja competitiva es el apartado Pick-Up sin fila: con el calor extremo del verano, el vecino prefiere pedirte su combo por WhatsApp en segundos y solo pasar a recogerlo listo.',
     combosStrategyScript:
-      'Activa hoy estos tres combos gancho en tu catálogo: primero, Combo Carnita Asada Fin de Semana con bebidas, hielo y botana; segundo, Paquete Despensa Express de la Semana; y tercero, Combo Reunión Nocturna con envío rápido en tu colonia.',
+      'Activa hoy estos tres combos gancho en tu catálogo: primero, Combo Carnita Asada Fin de Semana con bebidas, hielo y botana; segundo, Paquete Despensa Express de la Semana; y tercero, Combo Reunión Nocturna con entrega o recolección rápida.',
     mapsDominanceScript:
-      'Al colocar la placa inteligente junto a tu caja registradora, cada vecino frecuente acerca su celular un segundo y publica cinco estrellas en Google Maps. En treinta días superas en reseñas a cualquier comercio de tu colonia en Mexicali.',
+      'Al colocar la placa inteligente junto a tu caja registradora, cada vecino frecuente acerca su celular un segundo y accede libremente a tu ficha de Google Maps para compartir su opinión real, fortaleciendo tu visibilidad en tu colonia.',
     step1Diagnosis:
-      'El 70% de las tiendas locales pierden ventas porque el vecino solo entra por 1 artículo de urgencia. Cuando exhibes "Combos Familiares o de Fin de Semana" en una Mini App accesible con 1 toque en caja, multiplicas el valor de cada ticket.',
+      'Muchas tiendas locales pierden margen porque el vecino solo entra por 1 artículo de urgencia. Cuando exhibes "Combos Familiares o de Fin de Semana" en una Mini App accesible con 1 toque en caja, elevas el valor de cada compra.',
     step2Architecture: [
       'Módulo B (Catálogo de Combos Gancho): Publica paquetes listos ("Combo Carne Asada", "Despensa Express", "Promo Fin de Semana") editables desde tu celular.',
-      'Módulo E + I (Pedido Pick-Up o Domicilio a WhatsApp): El vecino arma su pedido en 20 segundos y te llega desglosado con total exacto para que solo lo entregues.',
-      'Módulo C + J (Placa NFC en Caja + Filtro 5★): Quien paga acerca su celular, guarda tu tienda en su pantalla y te deja 5 estrellas en Google Maps.',
+      'Módulo E + I (Pedido Pick-Up o Domicilio a WhatsApp): El vecino arma su pedido en segundos y te llega desglosado con total calculado para que solo lo entregues.',
+      'Módulo C + J (Placa NFC en Caja + Google Maps Oficial): Quien paga acerca su celular, abre tu catálogo o accede libremente a dejarte su opinión real en Google Maps.',
     ],
     step3HookToday:
-      'Coloca la Placa NFC junto a la caja registradora con el mensaje: "Acerca tu celular y desbloquea las Ofertas VIP de la Colonia + $20 MXN de regalo en tu primer pedido Pick-Up".',
+      'Coloca la Placa NFC junto a la caja registradora con el mensaje: "Acerca tu celular y desbloquea las Ofertas VIP de la Colonia en tu pedido Pick-Up".',
     promptQuestion:
       'Tengo una tienda o minisúper en Mexicali, ¿cómo aplico el plan de combos gancho y pedidos por WhatsApp?',
   },
@@ -210,30 +286,30 @@ const MEXICALI_PYME_AVATAR_PLAYBOOKS: MexicaliPymeAvatarPlaybook[] = [
     businessType: 'Restaurante / Taquería / Cafetería Pick-Up en Mexicali',
     emoji: '🌮',
     corridorFocus: 'Zona Dorada, Cuauhtémoc, Aviación, San Pedro y Blvd. Benito Juárez',
-    roiEstimate: 'Recuperación en 10–18 días ahorrando el 30% de apps de reparto',
-    ticketLift: '+28% por orden con modificadores de upselling automático',
-    recommendedPackage: 'NEXO NEGOCIO EN CRECIMIENTO ($2,950 MXN)',
+    roiEstimate: 'Ahorro directo al eliminar comisiones de apps externas',
+    ticketLift: 'Mayor ticket por orden con modificadores y extras visuales',
+    recommendedPackage: 'Ecosistema NEXO Menú & Pick-Up Cachanilla (a medida)',
     executiveHeadline:
-      'Elimina el 30% de comisión de plataformas externas con tu propio sistema Pick-Up Cachanilla (Pide en ruta y recoge sin bajarte del carro a 50°C).',
+      'Reduce la dependencia de comisiones externas con tu propio sistema Pick-Up Cachanilla (pide en ruta y recoge sin hacer fila bajo el calor).',
     spokenPitch:
-      'En Mexicali con el calor de cincuenta grados, tus clientes prefieren pedir desde el celular con el aire acondicionado encendido y solo estacionarse un minuto a recoger su orden lista. Con tu menú Pick-Up propio te ahorras el treinta por ciento de comisión de las aplicaciones y subes un veintiocho por ciento cada cuenta con bebidas y extras.',
+      'En Mexicali con el calor extremo del verano, tus clientes prefieren pedir desde el celular con el aire acondicionado encendido y solo estacionarse un minuto a recoger su orden lista. Con tu menú Pick-Up propio recibes pedidos directo a WhatsApp sin comisiones externas y elevas cada cuenta sugiriendo bebidas y extras.',
     roiFormulaScript:
-      'Si hoy vendes treinta mil pesos al mes en plataformas de reparto, estás perdiendo nueve mil pesos mensuales en comisiones. Con solo migrar un tercio de esos pedidos a tu propia Mini App con cero por ciento de comisión, recuperas los dos mil novecientos cincuenta pesos en tu primera quincena.',
+      'Cada pedido que migras de plataformas intermediarias hacia tu propia Mini App conserva el margen completo para tu cocina porque recibes la comanda directo en WhatsApp con cero por ciento de comisión. Además, conservas relación directa con el cliente para futuras compras.',
     competitiveEdgeScript:
-      'Mientras otros restaurantes en Zona Dorada o Aviación hacen esperar al cliente veinte minutos bajo el sol o inflan sus precios treinta por ciento en aplicaciones, tu diferenciador es el carril Pick-Up Express: el cliente pide en tres toques y recoge sin bajarse del auto.',
+      'Mientras otros restaurantes en Zona Dorada o Aviación hacen esperar al cliente bajo el sol o elevan sus precios en aplicaciones externas, tu diferenciador es el carril Pick-Up Express: el cliente ordena en pocos toques y recoge sin demoras.',
     combosStrategyScript:
-      'Configura tres modificadores obligatorios antes de enviar la comanda a WhatsApp: primero, agregar bebida grande fría o té artesanal por treinta y cinco pesos; segundo, paquete familiar para cuatro personas; y tercero, postre o entrada con descuento al pedir directo.',
+      'Configura tres modificadores claros antes de enviar la comanda a WhatsApp: primero, opción de bebida grande fría o bebida de temporada; segundo, paquete familiar para compartir; y tercero, postre o entrada sugerida al pedir directo.',
     mapsDominanceScript:
-      'Con la placa inteligente en cada mesa y stickers QR en tus bolsas de entrega, los comensales felices publican cinco estrellas directo en Google Maps, mientras que cualquier detalle de cocina de una a tres estrellas entra en privado a tu celular de gerencia.',
+      'Con la placa inteligente en cada mesa y stickers QR en tus bolsas de entrega, tus comensales acceden en un toque al enlace directo de Google Maps para compartir su experiencia real, además de contar con un botón opcional de atención directa a gerencia.',
     step1Diagnosis:
-      'Con el clima extremo de Mexicali, el cliente prefiere ordenar por adelantado desde su oficina o auto. Si lo obligas a esperar o a usar apps que inflan tus precios un 30%, pierdes margen y recompra.',
+      'Con el clima extremo de Mexicali, el cliente prefiere ordenar por adelantado desde su oficina o auto. Si lo obligas a esperar o a usar apps que encarecen tu menú, pierdes margen y recompra directa.',
     step2Architecture: [
-      'Módulo I (Menú Digital & Pick-Up Cachanilla): Modificadores automáticos ("¿Agregar bebida grande o extra queso por +$35?") antes de enviar la comanda.',
+      'Módulo I (Menú Digital & Pick-Up Cachanilla): Modificadores automáticos (bebidas, extras y paquetes) antes de enviar la comanda.',
       'Módulo E (Comanda Directa a Cocina por WhatsApp): Recibes platillos, extras, hora exacta de recolección (Pick-Up) o ubicación GPS sin pagar comisiones.',
       'Módulo C + J (Placas NFC en Mesas + Sticker QR en Bolsas): Convierte cada pedido de plataforma externa en cliente directo para su próxima compra.',
     ],
     step3HookToday:
-      'Engrapa en cada bolsa de entrega una tarjeta QR: "En tu próximo pedido ordena directo en nuestra Mini App sin comisiones y recibe Bebida o Postre Gratis".',
+      'Incluye en cada bolsa de entrega una tarjeta QR: "En tu próximo pedido ordena directo en nuestra Mini App Pick-Up sin filas".',
     promptQuestion:
       'Tengo un restaurante o cafetería en Mexicali, ¿cómo activo mi sistema Pick-Up con 0% comisión?',
   },
@@ -243,32 +319,32 @@ const MEXICALI_PYME_AVATAR_PLAYBOOKS: MexicaliPymeAvatarPlaybook[] = [
     businessType: 'Taller de A/C Automotriz, Mecánica o Servicios Técnicos MXL',
     emoji: '❄️',
     corridorFocus: 'Blvd. Lázaro Cárdenas, López Mateos, Anáhuac e Industrial',
-    roiEstimate: 'Recuperación con solo 3 a 4 servicios de mantenimiento preventivo',
-    ticketLift: '+35% vendiendo paquetes preventivos en vez de reparaciones aisladas',
-    recommendedPackage: 'NEXO NEGOCIO EN CRECIMIENTO ($2,950 MXN)',
+    roiEstimate: 'Mayor conversión de citas preventivas en temporada de calor',
+    ticketLift: 'Mejor margen vendiendo paquetes preventivos estructurados',
+    recommendedPackage: 'Ecosistema NEXO Taller & Reservas Express (a medida)',
     executiveHeadline:
-      'Domina la temporada de calor extremo en Mexicali pre-filtrando diagnósticos por WhatsApp y blindando tu reputación 5★ en Google Maps.',
+      'Destaca en temporada de calor extremo en Mexicali pre-filtrando diagnósticos por WhatsApp y fortaleciendo tu reputación orgánica en Google Maps.',
     spokenPitch:
-      'En Mexicali, cuando el termómetro sube a cincuenta grados todos buscan taller de aire acondicionado o mecánica confiable en Google Maps. Si tu taller recibe al cliente con paquetes preventivos claros y captura marca, modelo, año y síntoma en veinte segundos hacia tu WhatsApp, cierras los mejores servicios sin perder tiempo.',
+      'En Mexicali, cuando sube la temperatura todos buscan taller de aire acondicionado o mecánica confiable en Google Maps. Si tu taller recibe al cliente con paquetes preventivos claros y captura marca, modelo, año y síntoma en segundos hacia tu WhatsApp, cierras citas mejor calificadas sin saturar tu teléfono.',
     roiFormulaScript:
-      'Un paquete preventivo de aire acondicionado automotriz o afinación mayor en Mexicali deja entre novecientos y mil quinientos pesos de margen. Con solo tres autos nuevos que agenden por tu Mini App este mes, tu inversión de dos mil novecientos cincuenta pesos queda pagada al cien por ciento.',
+      'En un taller de aire acondicionado automotriz o mecánica en Mexicali, ordenar la recepción mediante paquetes preventivos y citas pre-calificadas ahorra horas de cotizaciones sueltas y convierte más visitas en servicios completos de mantenimiento.',
     competitiveEdgeScript:
-      'El ochenta y cinco por ciento de los talleres en Lázaro Cárdenas o Río Nuevo tardan horas en contestar mensajes y dan precios ambiguos. Tu ventaja competitiva es mostrar paquetes con garantía escrita, reserva de bahía por horario y recordatorio trimestral automático.',
+      'Muchos talleres en Lázaro Cárdenas o Río Nuevo tardan horas en contestar mensajes y dan cotizaciones ambiguas. Tu ventaja competitiva es mostrar paquetes claros, agendar bahía por horario y enviar recordatorios de mantenimiento preventivo.',
     combosStrategyScript:
-      'Publica tres paquetes cerrados de alta conversión: primero, Paquete Blindaje Verano A/C Cincuenta Grados con carga, vacío y limpieza; segundo, Kit Afinación Mayor más Escaneo Computarizado; y tercero, Paquete Frenos Seguros con revisión de suspensión incluida.',
+      'Publica tres paquetes cerrados de alta conversión: primero, Paquete Blindaje Verano A/C con revisión integral; segundo, Kit Afinación Mayor más Escaneo Computarizado; y tercero, Paquete Frenos Seguros con inspección de suspensión.',
     mapsDominanceScript:
-      'Al entregar las llaves con el aire enfriando al máximo, pídele al conductor tocar la placa inteligente de recepción con su celular. Ese momento de alivio se convierte en una reseña de cinco estrellas que te posiciona arriba de todos los talleres de tu zona.',
+      'Al entregar las llaves con el aire enfriando al máximo, invita al conductor a acercar su celular a la placa inteligente de recepción para acceder directo a Google Maps y compartir su experiencia real.',
     step1Diagnosis:
-      'Los talleres en Mexicali se saturan contestando "¿cuánto sale?" por WhatsApp sin saber marca, modelo ni síntoma, y pierden clientes nuevos porque no recolectan reseñas de sus clientes satisfechos.',
+      'Los talleres en Mexicali se saturan contestando "¿cuánto sale?" por WhatsApp sin saber marca, modelo ni síntoma, y pierden clientes nuevos cuando su ficha en Google Maps está desactualizada.',
     step2Architecture: [
       'Módulo H + E (Cotizador y Cita con Pre-diagnóstico): El cliente selecciona marca, año, síntoma de A/C o mecánica y horario antes de abrir tu WhatsApp.',
-      'Módulo B (Paquetes de Temporada 50°C): Exhibe "Paquete Blindaje Verano A/C", "Afinación Mayor" o "Check-up Preventivo" con precios claros.',
-      'Módulo C + J (Placa NFC en Mostrador con Filtro de Reseñas): Al entregar las llaves, el cliente satisfecho toca la placa y publica 5★ en Google Maps.',
+      'Módulo B (Paquetes de Temporada 50°C): Exhibe "Paquete Blindaje Verano A/C", "Afinación Mayor" o "Check-up Preventivo" con alcances claros.',
+      'Módulo C + J (Placa NFC en Mostrador + Google Maps Oficial): Al entregar las llaves, el cliente acerca su celular para acceder directo a Google Maps o escribir a gerencia si requiere seguimiento.',
     ],
     step3HookToday:
-      'Activa el "Diagnóstico Express de Verano Gratis al agendar tu mantenimiento desde nuestra Mini App NEXO" para llenar tu agenda de lunes a jueves.',
+      'Activa una agenda preferencial de lunes a jueves desde tu Mini App NEXO con pre-diagnóstico rápido por WhatsApp.',
     promptQuestion:
-      'Tengo un taller de A/C o servicios en Mexicali, ¿cómo lleno mi agenda y consigo más reseñas 5 estrellas?',
+      'Tengo un taller de A/C o servicios en Mexicali, ¿cómo lleno mi agenda y fortalezco mi presencia en Google Maps?',
   },
   {
     id: 'estetica-barberia',
@@ -276,30 +352,30 @@ const MEXICALI_PYME_AVATAR_PLAYBOOKS: MexicaliPymeAvatarPlaybook[] = [
     businessType: 'Estética, Barbería, Salón de Uñas o Spa en Mexicali',
     emoji: '💇‍♀️',
     corridorFocus: 'Zona Dorada, San Pedro, Montecarlo, Villafontana y Col. Nueva',
-    roiEstimate: 'Recuperación en 2 semanas reduciendo inasistencias (No-Shows)',
-    ticketLift: '+30% sumando tratamientos adicionales al reservar',
-    recommendedPackage: 'NEXO NEGOCIO EN CRECIMIENTO ($2,950 MXN)',
+    roiEstimate: 'Mejor ocupación entre martes y jueves con reservas 24/7',
+    ticketLift: 'Incremento de ticket sumando tratamientos en paquetes VIP',
+    recommendedPackage: 'Ecosistema NEXO Reservas & Paquetes VIP (a medida)',
     executiveHeadline:
       'Llena tus horas muertas de martes a jueves y deja de interrumpir tus cortes o servicios para contestar mensajes de precios.',
     spokenPitch:
-      'En una estética o barbería en Mexicali, cada silla vacía entre martes y jueves y cada cliente que tarda cuarenta días en regresar en vez de veintiuno es dinero que dejas en la mesa. Con tu catálogo de paquetes VIP y agenda express a WhatsApp, subes un treinta por ciento el valor de cada cita.',
+      'En una estética o barbería en Mexicali, cada silla vacía entre martes y jueves y cada cliente que olvida agendar su retoque es ingreso que se escapa. Con tu catálogo de paquetes VIP y agenda express a WhatsApp, facilitas reservas 24/7 y elevas el valor de cada cita.',
     roiFormulaScript:
-      'Cuando transformas un servicio básico de doscientos cincuenta pesos en un paquete VIP de cuatrocientos cincuenta pesos y recuperas cuatro citas por semana que antes perdías por no contestar rápido en la noche, sumas más de seis mil pesos mensuales. Recuperas tu inversión en catorce días.',
+      'Al agrupar servicios básicos en experiencias completas y permitir reservas nocturnas automáticas hacia WhatsApp sin esperar respuesta manual, recuperas citas que antes se perdían fuera de horario y mejoras la rotación por estación.',
     competitiveEdgeScript:
-      'Mientras otros salones en San Pedro o Montecarlo obligan al cliente a preguntar horarios por mensaje y esperar horas, tu Mini App permite reservar en veinte segundos a cualquier hora de la noche y reactiva al cliente por WhatsApp justo a los veintiún días.',
+      'Mientras otros salones en San Pedro o Montecarlo obligan al cliente a preguntar horarios por mensaje y esperar horas, tu Mini App permite solicitar cita en segundos a cualquier hora y facilita el seguimiento de retoque.',
     combosStrategyScript:
-      'Diseña tres experiencias VIP en tu menú: primero, Paquete Ejecutivo Corte más Barba con Toalla Caliente y Mascarilla; segundo, Set Completo de Uñas más Hidratación Spa; y tercero, Promoción Martes y Miércoles con tratamiento capilar de cortesía.',
+      'Diseña tres experiencias VIP en tu menú: primero, Paquete Ejecutivo Corte más Barba con Toalla Caliente; segundo, Set Completo de Uñas más Hidratación Spa; y tercero, Paquete Martes y Miércoles para impulsar horarios de menor demanda.',
     mapsDominanceScript:
-      'Coloca tu placa inteligente justo en el espejo de cada estación. Cuando el cliente se ve al espejo recién atendido y encantado con su imagen, acerca su teléfono un segundo y publica su reseña cinco estrellas en Google Maps.',
+      'Coloca tu placa inteligente junto al espejo o recepción. Cuando el cliente termina su servicio satisfecho con su imagen, acerca su teléfono un segundo y accede directo a tu ficha oficial de Google Maps.',
     step1Diagnosis:
-      'El principal freno de crecimiento en salones y barberías son las citas canceladas a última hora y los prospectos que escriben a las 10:00 PM y reservan en otro lugar si no ven precios y horarios al instante.',
+      'El principal freno de crecimiento en salones y barberías son las horas muertas entre semana y los prospectos que escriben por la noche y reservan en otro lugar si no ven servicios y horarios disponibles al instante.',
     step2Architecture: [
       'Módulo H (Agenda Express 24/7 a WhatsApp): El cliente elige servicio, especialista, día y bloque horario sin esperarte.',
-      'Módulo B (Menú Visual de Combos VIP): "Corte + Barba + Mascarilla" o "Gelish + Spa Pedicure" que elevan el ticket desde la reserva.',
-      'Módulo C + J (Placa NFC en Espejo/Estación): Justo cuando el cliente se ve al espejo recién atendido, acerca su celular para dejar 5★ en Google Maps.',
+      'Módulo B (Menú Visual de Combos VIP): "Corte + Barba + Mascarilla" o "Gelish + Spa Pedicure" que elevan el valor desde la reserva.',
+      'Módulo C + J (Placa NFC en Espejo/Estación · Google Maps Oficial): Acceso en 1 toque a tu ficha de Google Maps y a tu agenda de próximo retoque.',
     ],
     step3HookToday:
-      'Pon la Placa NFC en cada espejo: "Acerca tu celular, califica tu look con 5★ y desbloquea 15% OFF en tu retoque dentro de los próximos 21 días".',
+      'Pon la Placa NFC en cada espejo: "Acerca tu celular para reservar tu próximo retoque en 20 segundos o compartir tu opinión en Google Maps".',
     promptQuestion:
       'Tengo una estética o barbería en Mexicali, ¿cómo lleno mis horas muertas y automatizo mis citas?',
   },
@@ -309,30 +385,30 @@ const MEXICALI_PYME_AVATAR_PLAYBOOKS: MexicaliPymeAvatarPlaybook[] = [
     businessType: 'Consultorio Dental, Médico o Clínica Fronteriza Mexicali',
     emoji: '🦷',
     corridorFocus: 'Col. Nueva, Zona Médica, Madero, Reforma y Línea Internacional',
-    roiEstimate: 'Recuperación con 1 solo paciente de tratamiento integral (MXN o USD)',
-    ticketLift: '+45% captando pacientes de Calexico, Imperial Valley y Yuma',
-    recommendedPackage: 'NEXO ALTA CONVERSIÓN ($5,950 MXN)',
+    roiEstimate: 'Captación más ágil de pacientes locales y fronterizos',
+    ticketLift: 'Proyección bilingüe para pacientes de Calexico, Imperial Valley y Yuma',
+    recommendedPackage: 'Ecosistema NEXO Borderless ES/EN (a medida)',
     executiveHeadline:
-      'Capta pacientes locales y de Estados Unidos con una experiencia bilingüe ES/EN, precios en MXN/USD y filtro de reputación médica 5★.',
+      'Capta pacientes locales y de Estados Unidos con una experiencia bilingüe ES/EN, referencia MXN/USD y reputación orgánica transparente en Google Maps.',
     spokenPitch:
-      'A cinco minutos de la garita de Calexico, tu clínica en Mexicali multiplica su rentabilidad cuando el paciente de Estados Unidos y local ve en un segundo tus tratamientos en español e inglés, con precios transparentes en dólares y pesos, mapa GPS desde la línea y agenda pre-filtrada a tu WhatsApp.',
+      'Cerca de la garita de Calexico, tu clínica en Mexicali genera confianza inmediata cuando el paciente de Estados Unidos y local ve en un segundo tus tratamientos en español e inglés, ubicación clara desde la línea y agenda pre-calificada a tu WhatsApp.',
     roiFormulaScript:
-      'Un solo paciente de rehabilitación dental, ortodoncia o consulta especializada que cruce desde Calexico o Yuma representa entre trescientos y ochocientos dólares. Con un solo paciente adicional captado por tu sistema bilingüe, pagas toda tu inversión y el resto del año es utilidad neta.',
+      'Para consultorios y clínicas en Zona Médica, facilitar la consulta en español e inglés con ruta GPS desde la garita y triaje previo a WhatsApp reduce la fricción de pacientes transfronterizos y eleva la tasa de citas confirmadas.',
     competitiveEdgeScript:
-      'La mayoría de los consultorios en Zona Médica tienen páginas lentas o solo atienden llamadas en español. Tu ventaja competitiva es ofrecer cambio de idioma y moneda MXN y USD en un toque, ruta GPS directa desde Garita Centro y triaje médico en veinte segundos.',
+      'Muchos consultorios en Zona Médica tienen sitios lentos o solo atienden llamadas en español. Tu ventaja competitiva es ofrecer cambio de idioma ES/EN y referencia MXN/USD en un toque, ruta GPS directa desde garita y pre-registro rápido.',
     combosStrategyScript:
-      'Destaca tres paquetes médicos de alta conversión: primero, Valoración Diagnóstica Integral más Limpieza Ultrasónica; segundo, Paquete Rehabilitación o Blanqueamiento Cross-Border con ahorro del sesenta por ciento frente a California; y tercero, Plan Preventivo Familiar Semestral.',
+      'Destaca tres programas claros en tu catálogo informativo: primero, Valoración Diagnóstica Integral; segundo, Programa de Tratamiento Cross-Border con orientación en inglés; y tercero, Plan Preventivo Familiar Semestral.',
     mapsDominanceScript:
-      'Para el paciente de Estados Unidos, tus reseñas en Google Maps lo son todo. Con la placa inteligente en recepción, cada paciente satisfecho publica cinco estrellas antes de salir, mientras cualquier comentario menor se canaliza en privado a dirección médica.',
+      'Para el paciente de Estados Unidos, tus reseñas reales en Google Maps lo son todo. Con la placa inteligente en recepción, cada paciente accede de forma libre y directa a Google Maps para compartir su experiencia, y además dispone de un canal opcional de atención a dirección médica.',
     step1Diagnosis:
-      'El paciente de Calexico, El Centro o Yuma busca primero en Google Maps, revisa tus reseñas recientes y necesita ver en inglés qué incluye su tratamiento, cuánto cuesta en USD y cómo llegar desde la garita sin perderse.',
+      'El paciente de Calexico, El Centro o Yuma busca primero en Google Maps, revisa tus reseñas recientes y necesita ver en inglés qué incluye su valoración y cómo llegar desde la garita sin perderse.',
     step2Architecture: [
-      'Módulo G (NEXO Borderless ES/EN + MXN/USD): Selector instantáneo de idioma y moneda con ruta GPS desde Garita Centro y Garita Oriente.',
+      'Módulo G (NEXO Borderless ES/EN + MXN/USD): Selector instantáneo de idioma y referencia de moneda con ruta GPS desde Garita Centro y Garita Oriente.',
       'Módulo H (Triaje y Cita Médica Pre-filtrada): El paciente indica motivo de consulta, urgencia y disponibilidad antes de llegar a recepción.',
-      'Módulo C + J (Placa NFC en Recepción con Filtro Privado): Reseñas 4★–5★ van directo a Google Maps; cualquier queja 1★–3★ se queda en buzón privado.',
+      'Módulo C + J (Placa NFC en Recepción · Google Maps 100% Oficial): Enlace directo y libre a reseñas en Google Maps (sin bloqueos) más buzón opcional de atención a dirección médica.',
     ],
     step3HookToday:
-      'Activa un "Bono de Valoración Diagnóstica Preferencial (VIP Cross-Border)" exclusivo para pacientes que agenden desde tu Mini App NEXO.',
+      'Activa en tu Mini App NEXO el acceso rápido "Bilingual Appointment Request · 5 min from Calexico Border".',
     promptQuestion:
       'Tengo un consultorio o clínica en Mexicali, ¿cómo capto más pacientes locales y de Calexico/Yuma?',
   },
@@ -342,23 +418,23 @@ const MEXICALI_PYME_AVATAR_PLAYBOOKS: MexicaliPymeAvatarPlaybook[] = [
     businessType: 'Boutique, Florería, Repostería o Tienda de Regalos en Mexicali',
     emoji: '🛍️',
     corridorFocus: 'Zona Dorada, Nuevo Mexicali, San Pedro, Centro y Ventas por Instagram/FB',
-    roiEstimate: 'Recuperación en 12–20 días cerrando ventas nocturnas 24/7',
-    ticketLift: '+30% con complementos de regalo (tarjetas, globos, empaque VIP)',
-    recommendedPackage: 'NEXO NEGOCIO EN CRECIMIENTO ($2,950 MXN)',
+    roiEstimate: 'Cierre de pedidos 24/7 sin enfriar prospectos de redes',
+    ticketLift: 'Mayor valor por orden con complementos de regalo en 1 toque',
+    recommendedPackage: 'Ecosistema NEXO Catálogo Visual & WhatsApp (a medida)',
     executiveHeadline:
-      'Transforma a tus seguidores de Instagram y Facebook en pedidos cerrados por WhatsApp con anticipo, dedicatoria y entrega programada.',
+      'Transforma a tus seguidores de Instagram y Facebook en pedidos cerrados por WhatsApp con dedicatoria y entrega programada.',
     spokenPitch:
-      'En una boutique, florería o repostería en Mexicali, el setenta por ciento de los clientes que piden precio por inbox se enfrían si tardas en mandarles fotos. Con tu catálogo visual en tu biografía, el comprador elige arreglo o prenda, suma extras VIP y te envía el pedido listo a WhatsApp para cobrar el anticipo.',
+      'En una boutique, florería o repostería en Mexicali, muchos clientes que piden precio por inbox se enfrían si tardas en mandarles fotos. Con tu catálogo visual en tu biografía, el comprador elige arreglo o prenda, suma extras VIP y te envía el pedido listo a WhatsApp.',
     roiFormulaScript:
-      'Al agregar complementos automáticos de ciento cincuenta pesos por pedido y cerrar solo dos ventas nocturnas adicionales por semana que antes se enfriaban en Instagram, sumas más de cinco mil pesos extra al mes. Recuperas tu inversión de dos mil novecientos cincuenta pesos en quince días.',
+      'Sumar complementos opcionales en un toque dentro de tu catálogo visual y capturar pedidos nocturnos que antes se perdían en mensajes directos de Instagram mejora tu conversión sin aumentar tu gasto en publicidad.',
     competitiveEdgeScript:
-      'Mientras tu competencia en Mexicali sigue contestando precio por inbox o enviando archivos PDF pesados que nadie abre en el celular, tu Mini App cierra el pedido en cuarenta segundos con fecha, dedicatoria y colonia de entrega lista.',
+      'Mientras tu competencia en Mexicali sigue contestando "precio por inbox" o enviando archivos PDF pesados que tardan en abrir, tu Mini App arma el pedido en segundos con fecha, dedicatoria y colonia de entrega lista.',
     combosStrategyScript:
-      'Activa tres paquetes de impulso visual: primero, Arreglo o Prenda Estrella más Globo Metálico y Tarjeta Caligrafiada; segundo, Paquete Aniversario o Cumpleaños con Entrega Express el Mismo Día en Mexicali; y tercero, Caja VIP con Chocolates Artesanales.',
+      'Activa tres paquetes de impulso visual: primero, Arreglo o Prenda Estrella más Tarjeta Caligrafiada y Globo; segundo, Paquete Aniversario o Cumpleaños con Entrega Programada en Mexicali; y tercero, Caja de Regalo con Complemento Artesanal.',
     mapsDominanceScript:
-      'Coloca tu placa inteligente en mostrador y etiquetas QR en cada bolsa o arreglo entregado. Así no solo capturas la reseña cinco estrellas del comprador, sino que la persona en Mexicali que recibe el regalo escanea la etiqueta y se vuelve tu siguiente cliente.',
+      'Coloca tu placa inteligente en mostrador y etiquetas QR en cada bolsa o arreglo entregado. Así facilitas reseñas orgánicas en Google Maps y la persona que recibe el regalo en Mexicali también descubre tu catálogo al escanear.',
     step1Diagnosis:
-      'Las ventas por DM de Instagram o Messenger se enfrían cuando tardas más de 10 minutos en responder tallas, modelos disponibles o costos de envío por colonia en Mexicali.',
+      'Las ventas por DM de Instagram o Messenger se enfrían cuando tardas demasiado en responder tallas, modelos disponibles o zonas de entrega en Mexicali.',
     step2Architecture: [
       'Módulo B + I (Catálogo Visual 24/7 con Extras): El cliente elige arreglo/prenda y suma complementos ("+Globo Metálico", "+Empaque Premium") en 1 toque.',
       'Módulo E (Apartado Express a WhatsApp): Recibes modelo exacto, fecha de entrega, colonia en Mexicali y mensaje de tarjeta listo para confirmar.',
@@ -375,13 +451,13 @@ const INITIAL_MESSAGE: ChatMessage = {
   id: 'welcome-msg',
   role: 'assistant',
   content:
-    '🎯 **Diagnóstico de ROI y Competitividad Comercial en Mexicali:**\n\nEl 88% de los negocios locales en corredores como **Zona Dorada, San Pedro, Col. Nueva/Zona Médica, Blvd. Lázaro Cárdenas y Nuevo Mexicali** pierden ventas diarias por 3 fugas críticas que hoy puedes convertir en tu ventaja competitiva:\n\n1. 📈 **Ingeniería de ROI en 14 a 21 Días (+30% Ticket Promedio):** Empaqueta tus productos o servicios en **3 Combos Gancho** (Módulos B e I). Con solo **2 pedidos o citas extra al día** directo a tu WhatsApp con **0% de comisión**, recuperas el 100% de tu inversión (`$2,950 MXN`) en menos de 3 semanas.\n2. ⚡ **Cierre en < 20 Segundos (Hábito Cachanilla 50°C):** El cliente en Mexicali evita filas bajo el sol y abandona chats lentos; con tu Mini App arma su pedido Pick-Up o cita médica/técnica al instante.\n3. 🏆 **Dominio del Top 3 en Google Maps Mexicali:** Tu Placa Inteligente **NFC + QR** en mostrador (Módulos C y J) dirige calificaciones 4★–5★ a Google Maps y filtra quejas 1★–3★ a un buzón privado de gerencia.\n\n💡 **Toca tu giro abajo o escribe tu ticket promedio actual para calcularte tu plan exacto de ROI y 3 Combos Gancho:**',
+    '🎯 **NEXO Estratega · Marketing Local que Funciona en Mexicali:**\n\nMuchos negocios locales en corredores como **Zona Dorada, San Pedro, Col. Nueva/Zona Médica, Blvd. Lázaro Cárdenas y Nuevo Mexicali** pierden ventas diarias por 3 fugas críticas que hoy puedes convertir en tu ventaja competitiva:\n\n1. 📈 **Ingeniería de Combos Gancho (+Ticket Promedio):** Empaqueta tus productos o servicios en **3 Combos Claros** (Módulos B e I) y cierra pedidos o citas directo en tu WhatsApp con **0% de comisión**.\n2. ⚡ **Cierre en < 20 Segundos (Hábito Cachanilla 50°C):** El cliente en Mexicali evita filas bajo el sol y abandona chats lentos; con tu Mini App arma su pedido Pick-Up o cita al instante.\n3. 🏆 **Google Maps Mexicali + NFC 100% Oficial:** Tu Placa Inteligente **NFC + QR** en mostrador (Módulos C y J) brinda acceso libre y directo para reseñas reales en Google Maps (100% apego a políticas oficiales de Google) más buzón opcional de atención directa a gerencia.\n\n💡 **Toca tu giro abajo o cuéntame de tu negocio para diseñar tu plan práctico de marketing en Mexicali:**',
   timestamp: 'Ahora',
   suggestedFollowUps: [
-    'Tengo una tienda o comercio local en Mexicali, ¿cómo subo mi ticket +30% y recupero mi inversión?',
-    'Tengo un restaurante o cafetería, ¿cuánto ahorro al mes con Pick-Up 0% comisión?',
-    'Tengo una estética o barbería, ¿cómo lleno mis horas muertas y domino Google Maps?',
-    'Tengo un taller o clínica en Mexicali, ¿en cuántos clientes recupero mi inversión?',
+    'Tengo una tienda o comercio local en Mexicali, ¿cómo subo mi ticket y atraigo vecinos?',
+    'Tengo un restaurante o cafetería, ¿cómo activo Pick-Up 0% comisión?',
+    'Tengo una estética o barbería, ¿cómo lleno mis horas muertas y mejoro Google Maps?',
+    'Tengo un taller o clínica en Mexicali, ¿cómo capto clientes locales y de Calexico?',
   ],
 };
 
@@ -389,6 +465,9 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
   aiMode,
   faqs,
   officialWhatsapp = '686 281 3710',
+  businessName = 'NEXO DIGITAL MEXICALI',
+  cityLabel = 'Mexicali, Baja California',
+  businessProfiles = [],
   onApplySummaryToLeadForm,
 }) => {
   const prefersReducedMotion = useReducedMotion();
@@ -396,13 +475,12 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
     () => createSectionRevealVariants(prefersReducedMotion),
     [prefersReducedMotion]
   );
-  const [activeModeTab, setActiveModeTab] = useState<'chat' | 'voice' | 'analyze' | 'faqs'>('voice');
-  const [selectedAvatarId, setSelectedAvatarId] = useState<'valeria' | 'santiago'>('valeria');
+  const [activeModeTab, setActiveModeTab] = useState<'chat' | 'voice' | 'analyze' | 'faqs' | 'google-maps' | 'google-ads'>('voice');
+  const [selectedAvatarId, setSelectedAvatarId] = useState<'nexo-growth' | 'nexo-roi'>('nexo-growth');
   const [selectedPlaybookId, setSelectedPlaybookId] = useState<string>('tienda-abarrotes');
   const [avatarStrategyTopic, setAvatarStrategyTopic] =
     useState<AvatarStrategyTopicKey>('pitch');
   const [avatarCustomAnswerText, setAvatarCustomAnswerText] = useState<string>('');
-  const [avatarCustomQuery, setAvatarCustomQuery] = useState<string>('');
   const [messages, setMessages] = useState<ChatMessage[]>([INITIAL_MESSAGE]);
   const [inputValue, setInputValue] = useState('');
   const [isSending, setIsSending] = useState(false);
@@ -410,7 +488,7 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
   const [currentAiStatus, setCurrentAiStatus] = useState<'LIVE_AI' | 'DEMO_FALLBACK'>(aiMode);
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
 
-  // Estado para el modo Avatar Experto MXL (con Voz Humana Neural HD opcional + Diagnóstico Visual VIP)
+  // Estado para el modo Avatar Experto MXL (Streaming Gemini Neural PCM + Diagnóstico Visual VIP)
   const [isVoiceListening, setIsVoiceListening] = useState(false);
   const [voiceInterimTranscript, setVoiceInterimTranscript] = useState('');
   const [voiceLastTranscript, setVoiceLastTranscript] = useState('');
@@ -419,16 +497,18 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
   const [isSynthesizingNeuralAudio, setIsSynthesizingNeuralAudio] = useState(false);
   const [selectedNeuralVoice, setSelectedNeuralVoice] = useState<'Kore' | 'Puck'>('Kore');
   const [activeVoiceEngineLabel, setActiveVoiceEngineLabel] = useState<string>(
-    'Voz Humana Neural HD'
+    'Gemini Neural ES-MX Streaming'
   );
   const [voiceStatusError, setVoiceStatusError] = useState('');
+  const [isSectionInViewport, setIsSectionInViewport] = useState(false);
+  const sectionContainerRef = useRef<HTMLElement | null>(null);
   const voiceRecognitionRef = useRef<VoiceBrowserSpeechRecognition | null>(null);
-  const activeHtmlAudioRef = useRef<HTMLAudioElement | null>(null);
-  const speechAbortControllerRef = useRef<AbortController | null>(null);
-  // Caché LRU en memoria de Object URLs de audio neural para reproducción en <5ms sin bloqueo de hilo principal
-  const ttsBlobUrlCacheRef = useRef<
-    Map<string, { objectUrl: string; engineLabel: string }>
-  >(new Map());
+  const voiceMediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const voiceMediaStreamRef = useRef<MediaStream | null>(null);
+  const streamingVoicePlayerRef = useRef<MobileStreamingVoicePlayer | null>(null);
+  if (!streamingVoicePlayerRef.current) {
+    streamingVoicePlayerRef.current = new MobileStreamingVoicePlayer();
+  }
 
   const activeAvatarConsultant = useMemo(
     () =>
@@ -444,9 +524,13 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
   );
 
   const activeAvatarTeleprompterInfo = useMemo(() => {
+    const isRoiFocus = activeAvatarConsultant.id === 'nexo-roi';
+
     if (avatarStrategyTopic === 'custom' && avatarCustomAnswerText.trim()) {
       return {
-        badge: 'CONSULTA ESTRATÉGICA PERSONALIZADA · ROI & MEXICALI',
+        badge: isRoiFocus
+          ? 'CONSULTA PERSONALIZADA · ENFOQUE ROI & FRONTERA'
+          : 'CONSULTA PERSONALIZADA · ENFOQUE GROWTH & COMBOS',
         badgeColor: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/50',
         title: 'Diagnóstico Personalizado en Tiempo Real',
         script: avatarCustomAnswerText,
@@ -454,43 +538,66 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
     }
     if (avatarStrategyTopic === 'roi') {
       return {
-        badge: `FÓRMULA DE ROI (${activeAvatarPlaybook.roiEstimate.toUpperCase()})`,
+        badge: `RENTABILIDAD (${activeAvatarPlaybook.roiEstimate.toUpperCase()})`,
         badgeColor: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/50',
-        title: 'Matemática Financiera y Recuperación de Inversión',
-        script: activeAvatarPlaybook.roiFormulaScript,
+        title: isRoiFocus
+          ? 'Margen Operativo, 0% Comisión y Mercado Fronterizo'
+          : 'Rentabilidad por Elevación de Ticket y Recompra Local',
+        script: isRoiFocus
+          ? `${activeAvatarPlaybook.roiFormulaScript} En corredores como ${activeAvatarConsultant.corridors}, priorizamos reducir fricción operativa y capturar demanda local y fronteriza.`
+          : `${activeAvatarPlaybook.roiFormulaScript} Desde el enfoque Growth, el mayor salto viene de convertir cada visita en combos de mayor valor y retención en WhatsApp.`,
       };
     }
     if (avatarStrategyTopic === 'competencia') {
       return {
-        badge: 'VENTAJA COMPETITIVA EN CORREDORES DE MEXICALI',
+        badge: isRoiFocus
+          ? 'VENTAJA OPERATIVA · CORREDORES Y FRONTERA MXL'
+          : 'VENTAJA COMERCIAL · COMBOS Y VELOCIDAD EN REDES',
         badgeColor: 'bg-amber-500/20 text-amber-200 border-amber-400/50',
         title: 'Diferenciación Directa frente a Competidores Locales',
-        script: activeAvatarPlaybook.competitiveEdgeScript,
+        script: isRoiFocus
+          ? `${activeAvatarPlaybook.competitiveEdgeScript} Clave en ${activeAvatarConsultant.corridors}: atención rápida sin filas y señalización clara para clientes locales y de Calexico.`
+          : `${activeAvatarPlaybook.competitiveEdgeScript} Clave en ${activeAvatarConsultant.corridors}: transformar prospectos de Instagram y Facebook en pedidos cerrados en segundos.`,
       };
     }
     if (avatarStrategyTopic === 'combos') {
       return {
         badge: `INGENIERÍA DE 3 COMBOS GANCHO (${activeAvatarPlaybook.ticketLift.toUpperCase()})`,
         badgeColor: 'bg-rose-500/20 text-rose-200 border-rose-400/50',
-        title: 'Arquitectura de Ofertas para Incrementar Ticket Promedio',
+        title: isRoiFocus
+          ? 'Paquetes Diseñados para Maximizar Margen por Operación'
+          : 'Arquitectura de Ofertas para Elevar Ticket y Recompra',
         script: activeAvatarPlaybook.combosStrategyScript,
       };
     }
     if (avatarStrategyTopic === 'maps') {
       return {
-        badge: 'DOMINIO TOP 3 GOOGLE MAPS MEXICALI · PLACA NFC 5★',
+        badge: 'GOOGLE MAPS OFICIAL MEXICALI · PLACA NFC + QR',
         badgeColor: 'bg-purple-500/20 text-purple-200 border-purple-400/50',
-        title: 'Captura de Reseñas 5 Estrellas y Tráfico Orgánico Local',
+        title: 'Visibilidad Orgánica Local (100% Políticas Oficiales de Google)',
         script: activeAvatarPlaybook.mapsDominanceScript,
       };
     }
+    if (isRoiFocus) {
+      return {
+        badge: `PLAN ROI & FRONTERA · ${activeAvatarPlaybook.shortLabel.toUpperCase()}`,
+        badgeColor: 'bg-sky-500/20 text-sky-200 border-sky-400/50',
+        title: 'Estrategia de Margen, Pick-Up 0% Comisión y Visibilidad Maps',
+        script: `${activeAvatarPlaybook.roiFormulaScript} ${activeAvatarPlaybook.competitiveEdgeScript}`,
+      };
+    }
     return {
-      badge: `DIAGNÓSTICO DIRECTO · ${activeAvatarPlaybook.shortLabel.toUpperCase()}`,
+      badge: `PLAN GROWTH & TICKET · ${activeAvatarPlaybook.shortLabel.toUpperCase()}`,
       badgeColor: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/50',
-      title: 'Estrategia Base de Rentabilidad y Conversión por WhatsApp',
-      script: activeAvatarPlaybook.spokenPitch,
+      title: 'Estrategia de Combos Gancho, Catálogo Visual y Retención WhatsApp',
+      script: `${activeAvatarPlaybook.spokenPitch} ${activeAvatarPlaybook.combosStrategyScript}`,
     };
-  }, [avatarStrategyTopic, avatarCustomAnswerText, activeAvatarPlaybook]);
+  }, [
+    avatarStrategyTopic,
+    avatarCustomAnswerText,
+    activeAvatarPlaybook,
+    activeAvatarConsultant,
+  ]);
 
   // Estado para el Contextualizador de Negocio ("Business Contextualizer") y Persona Experta Dinámica
   const [contextualizerInput, setContextualizerInput] = useState('');
@@ -526,24 +633,28 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
     };
   }, []);
 
+  // Detectar entrada de #nexo-ai al viewport antes de hacer cualquier pre-carga de audio en móviles
+  useEffect(() => {
+    const el = sectionContainerRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setIsSectionInViewport(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setIsSectionInViewport(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '220px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   const stopAiSpeech = useCallback(() => {
-    if (speechAbortControllerRef.current) {
-      try {
-        speechAbortControllerRef.current.abort();
-      } catch {
-        // Ignorar abort
-      }
-      speechAbortControllerRef.current = null;
-    }
-    if (activeHtmlAudioRef.current) {
-      try {
-        activeHtmlAudioRef.current.pause();
-        activeHtmlAudioRef.current.currentTime = 0;
-      } catch {
-        // Ignorar pausa
-      }
-      activeHtmlAudioRef.current = null;
-    }
+    streamingVoicePlayerRef.current?.stop();
     // Solo invocar speechSynthesis.cancel() si realmente hay audio activo o en cola para evitar micro-lags IPC en móviles
     if (
       typeof window !== 'undefined' &&
@@ -754,214 +865,106 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
     [selectBestHumanSpanishVoice]
   );
 
-  // Convierte base64 a ObjectURL binario una sola vez para no bloquear el hilo principal decodificando data URIs largos
-  const getOrCreateAudioObjectUrl = useCallback(
-    (cacheKey: string, audioBase64: string, mimeType: string, engineLabel: string): string => {
-      const existing = ttsBlobUrlCacheRef.current.get(cacheKey);
-      if (existing) {
-        return existing.objectUrl;
-      }
-      try {
-        const binaryString = window.atob(audioBase64);
-        const len = binaryString.length;
-        const bytes = new Uint8Array(len);
-        for (let i = 0; i < len; i += 1) {
-          bytes[i] = binaryString.charCodeAt(i);
-        }
-        const blob = new Blob([bytes], { type: mimeType || 'audio/mpeg' });
-        const objectUrl = URL.createObjectURL(blob);
-        if (ttsBlobUrlCacheRef.current.size >= 24) {
-          const oldestKey = ttsBlobUrlCacheRef.current.keys().next().value;
-          if (oldestKey) {
-            const oldEntry = ttsBlobUrlCacheRef.current.get(oldestKey);
-            if (oldEntry) URL.revokeObjectURL(oldEntry.objectUrl);
-            ttsBlobUrlCacheRef.current.delete(oldestKey);
-          }
-        }
-        ttsBlobUrlCacheRef.current.set(cacheKey, { objectUrl, engineLabel });
-        return objectUrl;
-      } catch {
-        return `data:${mimeType || 'audio/mpeg'};base64,${audioBase64}`;
-      }
-    },
-    []
-  );
-
   const speakAssistantReply = useCallback(
-    async (rawText: string, overrideVoice?: 'Kore' | 'Puck') => {
+    async (
+      rawText: string,
+      overrideVoice?: 'Kore' | 'Puck',
+      options?: { appendToQueue?: boolean }
+    ) => {
       if (typeof window === 'undefined' || !rawText.trim()) {
         return;
       }
       const voiceToUse = overrideVoice || selectedNeuralVoice;
-      stopAiSpeech();
+      const appendToQueue = Boolean(options?.appendToQueue);
+
+      if (!appendToQueue) {
+        stopAiSpeech();
+      }
 
       const naturalScript = formatTextForNaturalMexicanSpeech(rawText);
       if (!naturalScript) return;
 
-      const cacheKey = `${voiceToUse}::${naturalScript.toLowerCase()}`;
-      const cachedBlobEntry = ttsBlobUrlCacheRef.current.get(cacheKey);
-
-      // 0. Fast-path instantáneo (<5ms) desde caché de Blob en memoria sin red ni latencia
-      if (cachedBlobEntry) {
-        setActiveVoiceEngineLabel(cachedBlobEntry.engineLabel);
-        setIsSynthesizingNeuralAudio(false);
-        setIsAiSpeaking(true);
-        const cachedAudio = new Audio(cachedBlobEntry.objectUrl);
-        activeHtmlAudioRef.current = cachedAudio;
-        cachedAudio.onended = () => {
-          activeHtmlAudioRef.current = null;
-          setIsAiSpeaking(false);
-        };
-        cachedAudio.onerror = () => {
-          activeHtmlAudioRef.current = null;
-          speakWithEnhancedBrowserNeural(naturalScript, voiceToUse);
-        };
-        try {
-          await cachedAudio.play();
-          return;
-        } catch {
-          activeHtmlAudioRef.current = null;
-          setIsAiSpeaking(false);
-          return;
-        }
+      const player = streamingVoicePlayerRef.current;
+      if (!player) {
+        speakWithEnhancedBrowserNeural(naturalScript, voiceToUse);
+        return;
       }
 
-      // 1. Sintetizar audio humano real en servidor (/api/ai/tts) con timeout estricto de 3.8s
-      const controller = new AbortController();
-      speechAbortControllerRef.current = controller;
-      const ttsTimeoutId = window.setTimeout(() => controller.abort(), 3800);
-      setIsSynthesizingNeuralAudio(true);
+      const cacheKey = `${voiceToUse}::${naturalScript.slice(0, 420).toLowerCase()}`;
+      const isCached = hasCachedPcmClip(cacheKey);
+      if (!isCached && !appendToQueue) {
+        setIsSynthesizingNeuralAudio(true);
+      }
       setIsAiSpeaking(true);
 
-      try {
-        const res = await fetch('/api/ai/tts', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            text: naturalScript,
-            voiceName: voiceToUse,
-          }),
-          signal: controller.signal,
-        });
-
-        window.clearTimeout(ttsTimeoutId);
-
-        if (res.ok) {
-          const data = (await res.json()) as {
-            audioBase64?: string;
-            mimeType?: string;
-            engine?: string;
-          };
-          if (data.audioBase64 && !controller.signal.aborted) {
-            const engineLabel =
-              voiceToUse === 'Kore'
-                ? 'Voz Humana Neural ES-MX · Femenina (Dalia/Kore)'
-                : 'Voz Humana Neural ES-MX · Masculina (Jorge/Puck)';
-            const objectUrl = getOrCreateAudioObjectUrl(
-              cacheKey,
-              data.audioBase64,
-              data.mimeType || 'audio/mpeg',
-              engineLabel
-            );
-            setIsSynthesizingNeuralAudio(false);
+      await player.speak(
+        naturalScript,
+        voiceToUse,
+        {
+          onEngineResolved: (engineLabel) => {
             setActiveVoiceEngineLabel(engineLabel);
-            const audio = new Audio(objectUrl);
-            activeHtmlAudioRef.current = audio;
-            audio.onended = () => {
-              activeHtmlAudioRef.current = null;
-              setIsAiSpeaking(false);
-            };
-            audio.onerror = () => {
-              activeHtmlAudioRef.current = null;
+          },
+          onFirstAudioStart: () => {
+            setIsSynthesizingNeuralAudio(false);
+            setIsAiSpeaking(true);
+          },
+          onComplete: () => {
+            setIsSynthesizingNeuralAudio(false);
+            setIsAiSpeaking(false);
+          },
+          onFallbackRequired: () => {
+            setIsSynthesizingNeuralAudio(false);
+            if (!appendToQueue) {
               speakWithEnhancedBrowserNeural(naturalScript, voiceToUse);
-            };
-            await audio.play();
-            return;
-          }
-        }
-      } catch {
-        window.clearTimeout(ttsTimeoutId);
-        if (speechAbortControllerRef.current !== controller) {
-          // Cancelado explícitamente por el usuario
-          setIsSynthesizingNeuralAudio(false);
-          setIsAiSpeaking(false);
-          return;
-        }
-      }
-
-      // 2. Respaldo local inmediato sin distorsión de pitch (pitch=1.0, rate=1.0)
-      setIsSynthesizingNeuralAudio(false);
-      if (speechAbortControllerRef.current === controller) {
-        speakWithEnhancedBrowserNeural(naturalScript, voiceToUse);
-      }
+            }
+          },
+        },
+        { appendToQueue, timeoutMs: 5500 }
+      );
     },
     [
       formatTextForNaturalMexicanSpeech,
-      getOrCreateAudioObjectUrl,
       selectedNeuralVoice,
       speakWithEnhancedBrowserNeural,
       stopAiSpeech,
     ]
   );
 
-  // Pre-calentamiento silencioso (Idle Pre-fetch) de la cápsula activa del Avatar para reproducción en 0ms al tocar
+  // Pre-calentamiento inteligente en binario PCM solo cuando #nexo-ai entra al viewport (cero desperdicio de datos móviles al cargar la landing)
   useEffect(() => {
-    if (activeModeTab !== 'voice' || typeof window === 'undefined') return;
+    if (!isSectionInViewport || activeModeTab !== 'voice' || typeof window === 'undefined') {
+      return;
+    }
     const naturalScript = formatTextForNaturalMexicanSpeech(
       activeAvatarTeleprompterInfo.script
     );
     const voiceToUse = activeAvatarConsultant.voicePersona;
-    const cacheKey = `${voiceToUse}::${naturalScript.toLowerCase()}`;
-    if (!naturalScript || ttsBlobUrlCacheRef.current.has(cacheKey)) return;
+    if (!naturalScript) return;
+    const cacheKey = `${voiceToUse}::${naturalScript.slice(0, 420).toLowerCase()}`;
+    if (hasCachedPcmClip(cacheKey)) return;
 
     const prefetchController = new AbortController();
-    const timerId = window.setTimeout(async () => {
-      try {
-        const res = await fetch('/api/ai/tts', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            text: naturalScript,
-            voiceName: voiceToUse,
-          }),
-          signal: prefetchController.signal,
-        });
-        if (!res.ok) return;
-        const data = (await res.json()) as {
-          audioBase64?: string;
-          mimeType?: string;
-        };
-        if (data.audioBase64 && !prefetchController.signal.aborted) {
-          const engineLabel =
-            voiceToUse === 'Kore'
-              ? 'Voz Humana Neural ES-MX · Femenina (Dalia/Kore)'
-              : 'Voz Humana Neural ES-MX · Masculina (Jorge/Puck)';
-          getOrCreateAudioObjectUrl(
-            cacheKey,
-            data.audioBase64,
-            data.mimeType || 'audio/mpeg',
-            engineLabel
-          );
-        }
-      } catch {
-        // Silencioso en background
-      }
-    }, 180);
+    const timerId = window.setTimeout(() => {
+      void prefetchStreamingPcmClip(
+        naturalScript,
+        voiceToUse,
+        prefetchController.signal
+      );
+    }, 350);
 
     return () => {
       window.clearTimeout(timerId);
       prefetchController.abort();
     };
   }, [
+    isSectionInViewport,
     activeModeTab,
     activeAvatarConsultant.voicePersona,
     activeAvatarTeleprompterInfo.script,
     formatTextForNaturalMexicanSpeech,
-    getOrCreateAudioObjectUrl,
   ]);
 
   useEffect(() => {
-    const blobCache = ttsBlobUrlCacheRef.current;
     return () => {
       if (voiceRecognitionRef.current) {
         try {
@@ -970,15 +973,18 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
           // Ignorar al desmontar
         }
       }
-      stopAiSpeech();
-      blobCache.forEach((entry) => {
+      if (voiceMediaRecorderRef.current && voiceMediaRecorderRef.current.state !== 'inactive') {
         try {
-          URL.revokeObjectURL(entry.objectUrl);
+          voiceMediaRecorderRef.current.stop();
         } catch {
           // Ignorar
         }
-      });
-      blobCache.clear();
+      }
+      if (voiceMediaStreamRef.current) {
+        voiceMediaStreamRef.current.getTracks().forEach((t) => t.stop());
+        voiceMediaStreamRef.current = null;
+      }
+      stopAiSpeech();
     };
   }, [stopAiSpeech]);
 
@@ -1461,18 +1467,23 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
     const trimmed = textToSend.trim();
     if (!trimmed || isSending) return;
 
+    // Desbloquear AudioContext sincrónicamente dentro del evento del usuario para iOS Safari / Android Chrome
+    unlockMobileAudioContext();
     stopAiSpeech();
+
+    const nowTimestamp = new Date().toLocaleTimeString('es-MX', {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
 
     const userMsg: ChatMessage = {
       id: `user-${Date.now()}`,
       role: 'user',
       content: trimmed,
-      timestamp: new Date().toLocaleTimeString('es-MX', {
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
+      timestamp: nowTimestamp,
     };
 
+    const streamingBotId = `bot-stream-${Date.now()}`;
     const updatedHistory = [...messages, userMsg];
     setMessages(updatedHistory);
     setLastPendingQuestion(trimmed);
@@ -1488,23 +1499,24 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
     const timeoutId = window.setTimeout(() => {
       setShowChatWhatsappSuggestion(true);
       controller.abort();
-    }, 5500);
+    }, 12000);
 
-    const scheduleNonBlockingSpeech = (text: string) => {
-      if (!shouldSpeakReply) return;
-      window.requestAnimationFrame(() => {
-        void speakAssistantReply(text, activeAvatarConsultant.voicePersona);
-      });
-    };
+    const voicePersona = activeAvatarConsultant.voicePersona;
+    let firstSentenceSpoken = false;
+    let spokenPrefixLength = 0;
 
     try {
       const response = await fetch('/api/nexo-ai/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'text/event-stream, application/json',
+        },
         signal: controller.signal,
         body: JSON.stringify({
+          stream: true,
           message: trimmed,
-          history: updatedHistory.slice(-5).map((m) => ({
+          history: updatedHistory.slice(-4).map((m) => ({
             role: m.role,
             content: m.content,
           })),
@@ -1518,12 +1530,167 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
             : {
                 businessType: activeAvatarPlaybook.businessType,
                 personaTitle: `${activeAvatarConsultant.name} · ${activeAvatarConsultant.roleTitle}`,
-                systemPersonaPrompt: `Eres ${activeAvatarConsultant.name}, ${activeAvatarConsultant.roleTitle} en Mexicali. PROHIBIDO presentarte o hablar de ti mismo. Responde desde la primera frase con estrategia accionable, matemática de ROI en 14 a 21 días y ventaja competitiva en Mexicali (${activeAvatarPlaybook.corridorFocus}) para un negocio de giro "${activeAvatarPlaybook.businessType}".`,
+                systemPersonaPrompt:
+                  activeAvatarConsultant.id === 'nexo-roi'
+                    ? `Eres NEXO en modo ROI, Pick-Up 0% Comisión y Mercado Fronterizo en Mexicali (${activeAvatarConsultant.corridors}). PROHIBIDO presentarte o inventar precios/estadísticas. Enfócate exclusivamente en eliminar comisiones de intermediarios, agilizar atención bajo calor de 50°C, visibilidad oficial en Google Maps + NFC (sin review gating) y captación local/Calexico para "${activeAvatarPlaybook.businessType}".`
+                    : `Eres NEXO en modo Growth, Combos Gancho y Retención WhatsApp en Mexicali (${activeAvatarConsultant.corridors}). PROHIBIDO presentarte o inventar precios/estadísticas. Enfócate exclusivamente en diseñar 3 Combos Gancho para elevar ticket promedio, convertir seguidores de Instagram/Facebook a WhatsApp y fidelizar clientes de colonia para "${activeAvatarPlaybook.businessType}".`,
                 industryNeeds: activeAvatarPlaybook.step2Architecture,
               },
         }),
       });
 
+      const contentType = response.headers.get('content-type') || '';
+
+      // Ruta principal: Streaming SSE en tiempo real (primer texto en ~500ms + voz en paralelo en ~1.1s)
+      if (response.ok && contentType.includes('text/event-stream') && response.body) {
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let sseBuffer = '';
+        let accumulatedReply = '';
+        let bubbleInserted = false;
+        let finalMeta: {
+          reply?: string;
+          detectedBusinessType?: string;
+          suggestedFollowUps?: string[];
+          mode?: 'LIVE_AI' | 'DEMO_FALLBACK';
+        } | null = null;
+
+        const upsertStreamingBubble = (
+          text: string,
+          meta?: {
+            detectedBusinessType?: string;
+            suggestedFollowUps?: string[];
+            mode?: 'LIVE_AI' | 'DEMO_FALLBACK';
+          }
+        ) => {
+          setAvatarCustomAnswerText(text);
+          setAvatarStrategyTopic('custom');
+          setMessages((prev) => {
+            if (!bubbleInserted) {
+              bubbleInserted = true;
+              return [
+                ...prev,
+                {
+                  id: streamingBotId,
+                  role: 'assistant',
+                  content: text,
+                  timestamp: nowTimestamp,
+                  detectedBusinessType: meta?.detectedBusinessType,
+                  suggestedFollowUps: meta?.suggestedFollowUps,
+                  mode: meta?.mode,
+                },
+              ];
+            }
+            return prev.map((m) =>
+              m.id === streamingBotId
+                ? {
+                    ...m,
+                    content: text,
+                    detectedBusinessType:
+                      meta?.detectedBusinessType ?? m.detectedBusinessType,
+                    suggestedFollowUps:
+                      meta?.suggestedFollowUps ?? m.suggestedFollowUps,
+                    mode: meta?.mode ?? m.mode,
+                  }
+                : m
+            );
+          });
+        };
+
+        let rafScheduled = false;
+        const scheduleUiFlush = () => {
+          if (rafScheduled) return;
+          rafScheduled = true;
+          window.requestAnimationFrame(() => {
+            rafScheduled = false;
+            if (accumulatedReply) {
+              upsertStreamingBubble(accumulatedReply);
+            }
+          });
+        };
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          sseBuffer += decoder.decode(value, { stream: true });
+          const frames = sseBuffer.split('\n\n');
+          sseBuffer = frames.pop() || '';
+
+          for (const frame of frames) {
+            const dataLine = frame
+              .split('\n')
+              .find((line) => line.startsWith('data: '));
+            if (!dataLine) continue;
+            try {
+              const evt = JSON.parse(dataLine.slice(6)) as {
+                type?: 'delta' | 'done';
+                text?: string;
+                reply?: string;
+                detectedBusinessType?: string;
+                suggestedFollowUps?: string[];
+                mode?: 'LIVE_AI' | 'DEMO_FALLBACK';
+              };
+
+              if (evt.type === 'delta' && evt.text) {
+                accumulatedReply += evt.text;
+                scheduleUiFlush();
+
+                // Pipeline paralelo Chat -> TTS: en cuanto llega la primera oración, inicia la voz de inmediato
+                if (shouldSpeakReply && !firstSentenceSpoken) {
+                  const firstSentence = extractFirstSpokenSentence(accumulatedReply);
+                  if (firstSentence) {
+                    firstSentenceSpoken = true;
+                    spokenPrefixLength = accumulatedReply.length;
+                    void speakAssistantReply(firstSentence, voicePersona, {
+                      appendToQueue: false,
+                    });
+                  }
+                }
+              } else if (evt.type === 'done') {
+                finalMeta = evt;
+              }
+            } catch {
+              // Ignorar fragmento SSE parcial
+            }
+          }
+        }
+
+        const finalReply = (finalMeta?.reply || accumulatedReply).trim();
+        if (!finalReply) {
+          throw new Error('EMPTY_STREAM_REPLY');
+        }
+
+        if (finalMeta?.detectedBusinessType) {
+          setDetectedSector(finalMeta.detectedBusinessType);
+        }
+        if (finalMeta?.mode) {
+          setCurrentAiStatus(finalMeta.mode);
+        }
+
+        upsertStreamingBubble(finalReply, {
+          detectedBusinessType: finalMeta?.detectedBusinessType,
+          suggestedFollowUps: finalMeta?.suggestedFollowUps,
+          mode: finalMeta?.mode,
+        });
+
+        if (shouldSpeakReply) {
+          if (!firstSentenceSpoken) {
+            void speakAssistantReply(finalReply, voicePersona, {
+              appendToQueue: false,
+            });
+          } else {
+            const remainder = finalReply.slice(spokenPrefixLength).trim();
+            if (remainder.length > 24) {
+              void speakAssistantReply(remainder, voicePersona, {
+                appendToQueue: true,
+              });
+            }
+          }
+        }
+        return;
+      }
+
+      // Ruta secundaria JSON compatible
       const data = (await response.json()) as {
         reply?: string;
         error?: string;
@@ -1537,6 +1704,7 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
         if (fb.detectedBusinessType) {
           setDetectedSector(fb.detectedBusinessType);
         }
+        setCurrentAiStatus('DEMO_FALLBACK');
         setAvatarCustomAnswerText(fb.reply);
         setAvatarStrategyTopic('custom');
         setMessages((prev) => [
@@ -1545,15 +1713,15 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
             id: `bot-fb-${Date.now()}`,
             role: 'assistant',
             content: fb.reply,
-            timestamp: new Date().toLocaleTimeString('es-MX', {
-              hour: '2-digit',
-              minute: '2-digit',
-            }),
+            timestamp: nowTimestamp,
             detectedBusinessType: fb.detectedBusinessType,
             suggestedFollowUps: fb.suggestedFollowUps,
+            mode: 'DEMO_FALLBACK',
           },
         ]);
-        scheduleNonBlockingSpeech(fb.reply);
+        if (shouldSpeakReply) {
+          void speakAssistantReply(fb.reply, voicePersona);
+        }
       } else {
         if (data.detectedBusinessType) {
           setDetectedSector(data.detectedBusinessType);
@@ -1570,22 +1738,22 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
             id: `bot-${Date.now()}`,
             role: 'assistant',
             content: assistantReply,
-            timestamp: new Date().toLocaleTimeString('es-MX', {
-              hour: '2-digit',
-              minute: '2-digit',
-            }),
+            timestamp: nowTimestamp,
             detectedBusinessType: data.detectedBusinessType,
             suggestedFollowUps: data.suggestedFollowUps,
             mode: data.mode,
           },
         ]);
-        scheduleNonBlockingSpeech(assistantReply);
+        if (shouldSpeakReply) {
+          void speakAssistantReply(assistantReply, voicePersona);
+        }
       }
     } catch {
       const fb = buildClientChatFallback(trimmed);
       if (fb.detectedBusinessType) {
         setDetectedSector(fb.detectedBusinessType);
       }
+      setCurrentAiStatus('DEMO_FALLBACK');
       setAvatarCustomAnswerText(fb.reply);
       setAvatarStrategyTopic('custom');
       setMessages((prev) => [
@@ -1594,15 +1762,15 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
           id: `bot-local-${Date.now()}`,
           role: 'assistant',
           content: fb.reply,
-          timestamp: new Date().toLocaleTimeString('es-MX', {
-            hour: '2-digit',
-            minute: '2-digit',
-          }),
+          timestamp: nowTimestamp,
           detectedBusinessType: fb.detectedBusinessType,
           suggestedFollowUps: fb.suggestedFollowUps,
+          mode: 'DEMO_FALLBACK',
         },
       ]);
-      scheduleNonBlockingSpeech(fb.reply);
+      if (shouldSpeakReply) {
+        void speakAssistantReply(fb.reply, voicePersona);
+      }
     } finally {
       window.clearTimeout(timeoutId);
       setIsSending(false);
@@ -1611,8 +1779,20 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
 
   const toggleVoiceChatSession = () => {
     if (isSending) return;
+    unlockMobileAudioContext();
     setVoiceStatusError('');
     stopAiSpeech();
+
+    if (isVoiceListening && voiceMediaRecorderRef.current) {
+      try {
+        if (voiceMediaRecorderRef.current.state === 'recording') {
+          voiceMediaRecorderRef.current.stop();
+        }
+      } catch {
+        setIsVoiceListening(false);
+      }
+      return;
+    }
 
     if (isVoiceListening && voiceRecognitionRef.current) {
       try {
@@ -1642,6 +1822,79 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
         : undefined;
 
     if (!SpeechRecognitionApi) {
+      // Respaldo móvil (Firefox / WebViews de Instagram, Facebook o WhatsApp): MediaRecorder + Gemini 3.5 Transcribe
+      if (
+        typeof navigator !== 'undefined' &&
+        navigator.mediaDevices?.getUserMedia &&
+        typeof MediaRecorder !== 'undefined'
+      ) {
+        void (async () => {
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            voiceMediaStreamRef.current = stream;
+            const preferredMime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+              ? 'audio/webm;codecs=opus'
+              : MediaRecorder.isTypeSupported('audio/webm')
+                ? 'audio/webm'
+                : MediaRecorder.isTypeSupported('audio/mp4')
+                  ? 'audio/mp4'
+                  : '';
+            const recorder = preferredMime
+              ? new MediaRecorder(stream, { mimeType: preferredMime })
+              : new MediaRecorder(stream);
+            const chunks: Blob[] = [];
+            recorder.ondataavailable = (ev) => {
+              if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+            };
+            recorder.onstop = async () => {
+              setIsVoiceListening(false);
+              stream.getTracks().forEach((t) => t.stop());
+              voiceMediaStreamRef.current = null;
+              voiceMediaRecorderRef.current = null;
+              if (chunks.length === 0) return;
+              const blob = new Blob(chunks, {
+                type: recorder.mimeType || preferredMime || 'audio/webm',
+              });
+              setVoiceInterimTranscript('Transcribiendo audio...');
+              try {
+                const transcript = await transcribeRecordedAudioBlob(blob);
+                setVoiceInterimTranscript('');
+                if (transcript) {
+                  setVoiceLastTranscript(transcript);
+                  void sendMessage(transcript, { fromVoiceSession: true });
+                } else {
+                  setVoiceStatusError(
+                    'No detectamos voz clara. Toca el micrófono e intenta hablar un poco más cerca.'
+                  );
+                }
+              } catch {
+                setVoiceInterimTranscript('');
+                setVoiceStatusError(
+                  'No se pudo transcribir la nota de voz. Intenta de nuevo o usa las consultas rápidas.'
+                );
+              }
+            };
+            voiceMediaRecorderRef.current = recorder;
+            recorder.start();
+            setIsVoiceListening(true);
+            window.setTimeout(() => {
+              if (
+                voiceMediaRecorderRef.current &&
+                voiceMediaRecorderRef.current.state === 'recording'
+              ) {
+                voiceMediaRecorderRef.current.stop();
+              }
+            }, 12000);
+          } catch {
+            setIsVoiceListening(false);
+            setVoiceStatusError(
+              'Permiso de micrófono denegado. Habilita el micrófono en tu navegador o selecciona una consulta rápida.'
+            );
+          }
+        })();
+        return;
+      }
+
       setVoiceStatusError(
         'Tu navegador actual no soporta reconocimiento de voz directo. Te recomendamos usar Chrome, Edge o Safari, o tocar una de las consultas de voz rápidas abajo.'
       );
@@ -1720,6 +1973,7 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
 
   const handleChatSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    unlockMobileAudioContext();
     void sendMessage(inputValue);
   };
 
@@ -1767,7 +2021,7 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
       'Tu Agente IA 24/7 actúa como vendedor consultivo: recomienda tus paquetes de mayor margen, resuelve dudas de precios/disponibilidad y empuja al cliente a enviarte el pedido estructurado a WhatsApp.',
     nextStepSummary:
       'Haz clic en el botón para transferir esta arquitectura de marketing y módulos NEXO directamente al formulario de cotización.',
-    mode: 'LIVE_AI',
+    mode: 'DEMO_FALLBACK',
   });
 
   const handleRunBusinessAnalysis = async (e: React.FormEvent) => {
@@ -1832,6 +2086,7 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
   return (
     <section
       id="nexo-ai"
+      ref={sectionContainerRef}
       className="relative overflow-hidden py-20 sm:py-24 bg-[#0A0F1D] text-white border-y border-slate-800"
     >
       <ParallaxSectionBackground
@@ -1908,9 +2163,9 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
               }`}
             >
               <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-              <span>Avatar Experto MXL · PyMEs</span>
+              <span>NEXO Estratega MXL · Voz &amp; ROI</span>
               <span className="px-1.5 py-0.5 rounded-md bg-amber-400/20 border border-amber-300/40 text-[9px] font-mono font-bold text-amber-200">
-                VIP
+                UNIFICADO
               </span>
             </button>
             <button
@@ -1941,11 +2196,41 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
             >
               Preguntas Frecuentes
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                stopAiSpeech();
+                setActiveModeTab('google-maps');
+              }}
+              className={`px-3.5 py-2 rounded-lg text-xs font-medium transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                activeModeTab === 'google-maps'
+                  ? 'bg-[#0284C7] text-white'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              <MapPin className="h-3.5 w-3.5 shrink-0" />
+              <span>Experto en Google</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                stopAiSpeech();
+                setActiveModeTab('google-ads');
+              }}
+              className={`px-3.5 py-2 rounded-lg text-xs font-medium transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                activeModeTab === 'google-ads'
+                  ? 'bg-[#0284C7] text-white'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              <Megaphone className="h-3.5 w-3.5 shrink-0" />
+              <span>Google Ads Expert</span>
+            </button>
           </motion.div>
         </motion.div>
 
         {/* CONTEXTUALIZADOR DE NEGOCIO E INDUSTRIA (visible cuando se explora Avatar o Diagnóstico) */}
-        {activeModeTab !== 'chat' && (
+        {activeModeTab !== 'chat' && activeModeTab !== 'google-maps' && activeModeTab !== 'google-ads' && (
         <motion.div
           variants={reveal.cardItem}
           className="mb-8 rounded-2xl bg-slate-900/90 border border-cyan-500/30 p-5 sm:p-6 shadow-[0_16px_40px_rgba(2,132,199,0.12)] backdrop-blur-xl will-change-transform"
@@ -2222,18 +2507,18 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
                       />
                       <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-amber-300">
                         {isAiSpeaking
-                          ? `AVATAR EN VIVO · EXPLICANDO PLAN PARA ${activeAvatarPlaybook.shortLabel.toUpperCase()}`
+                          ? `NEXO EN VIVO · ESTRATEGIA PARA ${activeAvatarPlaybook.shortLabel.toUpperCase()}`
                           : isSending || isSynthesizingNeuralAudio
-                            ? 'PREPARANDO CÁPSULA EJECUTIVA DE MARKETING...'
-                            : 'CONSULTOR AVATAR VIP · MARKETING PYMES MEXICALI'}
+                            ? 'NEXO PREPARANDO PLAN DE MARKETING MEXICALI...'
+                            : 'NEXO ESTRATEGA · MARKETING REAL PARA MEXICALI'}
                       </span>
                     </div>
                     <p className="text-xs text-slate-400">
-                      Especialista en retorno de inversión local, incremento de ticket promedio y dominio en Google Maps.
+                      El mismo embajador digital NEXO en modo consultor de voz: combos gancho, Pick-Up 0% comisión y Google Maps oficial.
                     </p>
                   </div>
 
-                  {/* Controles de Voz Humana Opcional del Avatar */}
+                  {/* Controles de Voz Humana Opcional de NEXO */}
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
@@ -2253,7 +2538,7 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
                       {voiceAutoSpeakEnabled ? (
                         <>
                           <Volume2 className="h-3.5 w-3.5 text-cyan-400" />
-                          <span>Voz Avatar: ON</span>
+                          <span>Voz NEXO: ON</span>
                         </>
                       ) : (
                         <>
@@ -2275,10 +2560,10 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
                   </div>
                 </div>
 
-                {/* Selector de Avatar Consultor (Lic. Valeria Garza vs. Ing. Santiago Reyes) */}
+                {/* Selector de Modo Estratégico y Voz de NEXO (Unificado) */}
                 <div className="relative z-10 space-y-2">
                   <div className="text-[11px] font-mono text-slate-400 uppercase tracking-wider">
-                    1. ELIGE A TU CONSULTOR(A) ESTRATÉGICO DE MARKETING EN MEXICALI:
+                    1. ELIGE EL ENFOQUE ESTRATÉGICO Y VOZ DE NEXO EN MEXICALI:
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {MEXICALI_AVATAR_CONSULTANTS.map((consultant) => {
@@ -2288,15 +2573,14 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
                           key={consultant.id}
                           type="button"
                           onClick={() => {
+                            unlockMobileAudioContext();
                             setSelectedAvatarId(consultant.id);
                             setSelectedNeuralVoice(consultant.voicePersona);
                             if (isAiSpeaking || voiceAutoSpeakEnabled) {
-                              window.requestAnimationFrame(() => {
-                                void speakAssistantReply(
-                                  activeAvatarTeleprompterInfo.script,
-                                  consultant.voicePersona
-                                );
-                              });
+                              void speakAssistantReply(
+                                activeAvatarTeleprompterInfo.script,
+                                consultant.voicePersona
+                              );
                             }
                           }}
                           className={`rounded-2xl p-3.5 text-left transition-all cursor-pointer border flex items-start gap-3 ${
@@ -2305,12 +2589,11 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
                               : 'bg-slate-950/80 hover:bg-slate-900 border-slate-800 text-slate-300'
                           }`}
                         >
-                          <div
-                            className={`h-11 w-11 rounded-2xl bg-gradient-to-br ${consultant.accentGradient} p-0.5 shrink-0 shadow-md`}
-                          >
-                            <div className="h-full w-full rounded-[14px] bg-slate-950 flex items-center justify-center font-display font-bold text-sm text-white">
-                              {consultant.id === 'valeria' ? 'VG' : 'SR'}
-                            </div>
+                          <div className="shrink-0">
+                            <NexoRobotAvatar
+                              size="sm"
+                              expression={isSelected ? 'happy' : 'idle'}
+                            />
                           </div>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center justify-between gap-1">
@@ -2417,194 +2700,22 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
                         }}
                         className={`relative h-32 w-32 sm:h-36 sm:w-36 rounded-3xl bg-gradient-to-br ${activeAvatarConsultant.accentGradient} p-[2px] shadow-[0_0_35px_rgba(6,182,212,0.35)]`}
                       >
-                        <div className="h-full w-full rounded-[22px] bg-gradient-to-b from-slate-900 via-slate-950 to-[#061320] flex flex-col items-center justify-between p-2.5 relative overflow-hidden">
-                          {/* Ilustración Ejecutiva SVG con Cabeza, Ojos y Lip-Sync animados por Framer Motion */}
-                          <motion.svg
-                            viewBox="0 0 120 120"
-                            className="w-24 h-24 sm:w-28 sm:h-28 shrink-0"
-                            aria-label={activeAvatarConsultant.name}
-                          >
-                            <defs>
-                              <radialGradient id="avatarAura" cx="50%" cy="40%" r="60%">
-                                <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.4" />
-                                <stop offset="100%" stopColor="#0f172a" stopOpacity="0" />
-                              </radialGradient>
-                              <linearGradient id="suitGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                                <stop offset="0%" stopColor="#0f172a" />
-                                <stop offset="50%" stopColor="#1e293b" />
-                                <stop offset="100%" stopColor="#0284c7" />
-                              </linearGradient>
-                            </defs>
-                            <circle cx="60" cy="56" r="50" fill="url(#avatarAura)" />
-
-                            {/* Torso y Traje Ejecutivo con respiración sutil */}
-                            <motion.g
-                              animate={
-                                prefersReducedMotion
-                                  ? undefined
-                                  : { y: isAiSpeaking ? [0, -1.2, 0] : [0, -0.7, 0] }
+                        <div className="h-full w-full rounded-[22px] bg-gradient-to-b from-slate-900 via-slate-950 to-[#061320] flex flex-col items-center justify-between p-2 relative overflow-hidden">
+                          {/* Embajador Digital Oficial NEXO Unificado con Expresiones y Ondas NFC en Vivo */}
+                          <div className="flex-1 flex items-center justify-center pt-0.5">
+                            <NexoRobotAvatar
+                              size="xl"
+                              expression={
+                                isAiSpeaking
+                                  ? 'speaking'
+                                  : isSending || isSynthesizingNeuralAudio
+                                    ? 'thinking'
+                                    : 'happy'
                               }
-                              transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-                            >
-                              <path
-                                d="M22 114 C24 86, 42 78, 60 78 C78 78, 96 86, 98 114 Z"
-                                fill="url(#suitGrad)"
-                                stroke="#38bdf8"
-                                strokeWidth="1.5"
-                              />
-                              <path
-                                d="M48 80 L60 98 L72 80"
-                                fill="none"
-                                stroke="#22d3ee"
-                                strokeWidth="2"
-                              />
-                              <circle cx="73" cy="91" r="2.8" fill="#fbbf24" />
-                            </motion.g>
+                            />
+                          </div>
 
-                            {/* Cabeza y Expresión Facial con gesticulación ejecutiva Framer Motion */}
-                            <motion.g
-                              animate={
-                                prefersReducedMotion
-                                  ? undefined
-                                  : isAiSpeaking
-                                    ? {
-                                        y: [0, -1.8, 0.4, -1.2, 0],
-                                        rotate: [0, -1.6, 1.4, -0.8, 0],
-                                      }
-                                    : {
-                                        y: [0, -1, 0],
-                                        rotate: [0, 0.7, -0.7, 0],
-                                      }
-                              }
-                              transition={{
-                                duration: isAiSpeaking ? 1.4 : 3.6,
-                                repeat: Infinity,
-                                ease: 'easeInOut',
-                              }}
-                              style={{ transformOrigin: '60px 64px' }}
-                            >
-                              {/* Cuello y Rostro Ejecutivo */}
-                              <rect x="53" y="64" width="14" height="14" rx="5" fill="#f1c27d" />
-                              <ellipse cx="60" cy="48" rx="19" ry="22" fill="#f5CBA7" />
-
-                              {/* Cabello según Avatar seleccionado */}
-                              {activeAvatarConsultant.id === 'valeria' ? (
-                                <path
-                                  d="M39 46 C38 24, 82 22, 81 46 C83 60, 86 72, 79 77 C76 66, 78 52, 77 42 C66 35, 50 35, 43 43 C42 54, 43 67, 40 77 C35 71, 37 58, 39 46 Z"
-                                  fill="#1e1b18"
-                                />
-                              ) : (
-                                <path
-                                  d="M41 42 C41 25, 79 25, 79 42 C76 34, 68 31, 60 31 C51 31, 44 34, 41 42 Z"
-                                  fill="#1e293b"
-                                />
-                              )}
-
-                              {/* Cejas expresivas */}
-                              <motion.g
-                                animate={
-                                  prefersReducedMotion
-                                    ? undefined
-                                    : { y: isAiSpeaking ? [0, -1.2, 0] : [0, -0.4, 0] }
-                                }
-                                transition={{ duration: isAiSpeaking ? 0.8 : 2.8, repeat: Infinity }}
-                              >
-                                <path
-                                  d="M46 39 Q51 37 56 39"
-                                  fill="none"
-                                  stroke="#1e293b"
-                                  strokeWidth="1.5"
-                                  strokeLinecap="round"
-                                />
-                                <path
-                                  d="M64 39 Q69 37 74 39"
-                                  fill="none"
-                                  stroke="#1e293b"
-                                  strokeWidth="1.5"
-                                  strokeLinecap="round"
-                                />
-                              </motion.g>
-
-                              {/* Lentes ejecutivos inteligentes AR */}
-                              <rect
-                                x="45"
-                                y="42"
-                                width="12"
-                                height="8"
-                                rx="3"
-                                fill="rgba(34,211,238,0.14)"
-                                stroke="#38bdf8"
-                                strokeWidth="1.4"
-                              />
-                              <rect
-                                x="63"
-                                y="42"
-                                width="12"
-                                height="8"
-                                rx="3"
-                                fill="rgba(34,211,238,0.14)"
-                                stroke="#38bdf8"
-                                strokeWidth="1.4"
-                              />
-                              <line x1="57" y1="46" x2="63" y2="46" stroke="#38bdf8" strokeWidth="1.4" />
-
-                              {/* Ojos con parpadeo natural Framer Motion */}
-                              <motion.g
-                                animate={
-                                  prefersReducedMotion
-                                    ? undefined
-                                    : { scaleY: [1, 1, 0.15, 1, 1] }
-                                }
-                                transition={{
-                                  duration: 4.2,
-                                  repeat: Infinity,
-                                  times: [0, 0.46, 0.5, 0.54, 1],
-                                }}
-                                style={{ transformOrigin: '60px 46px' }}
-                              >
-                                <circle cx="51" cy="46" r="1.9" fill="#0f172a" />
-                                <circle cx="69" cy="46" r="1.9" fill="#0f172a" />
-                                <circle cx="51.6" cy="45.3" r="0.6" fill="#ffffff" />
-                                <circle cx="69.6" cy="45.3" r="0.6" fill="#ffffff" />
-                              </motion.g>
-
-                              {/* Boca con modulación Lip-Sync realista en Framer Motion */}
-                              {isAiSpeaking ? (
-                                <motion.ellipse
-                                  cx="60"
-                                  cy="59"
-                                  rx="5.2"
-                                  ry="3.4"
-                                  fill="#be123c"
-                                  stroke="#fda4af"
-                                  strokeWidth="0.7"
-                                  animate={
-                                    prefersReducedMotion
-                                      ? undefined
-                                      : {
-                                          ry: [1.4, 4.2, 2.0, 3.8, 1.6],
-                                          rx: [4.2, 5.8, 4.8, 5.4, 4.2],
-                                        }
-                                  }
-                                  transition={{
-                                    duration: 0.55,
-                                    repeat: Infinity,
-                                    ease: 'easeInOut',
-                                  }}
-                                />
-                              ) : (
-                                <path
-                                  d="M54 58 Q60 62.5 66 58"
-                                  fill="none"
-                                  stroke="#9f1239"
-                                  strokeWidth="2.2"
-                                  strokeLinecap="round"
-                                />
-                              )}
-                            </motion.g>
-                          </motion.svg>
-
-                          {/* Ecualizador de Voz Framer Motion de 9 barras en la base del Avatar */}
+                          {/* Ecualizador de Voz Framer Motion de 9 barras en la base de NEXO */}
                           <div className="w-full flex items-end justify-center gap-1 h-4 pb-0.5">
                             {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((idx) => (
                               <motion.span
@@ -2687,12 +2798,11 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
                             if (isAiSpeaking) {
                               stopAiSpeech();
                             } else {
-                              window.requestAnimationFrame(() => {
-                                void speakAssistantReply(
-                                  activeAvatarTeleprompterInfo.script,
-                                  activeAvatarConsultant.voicePersona
-                                );
-                              });
+                              unlockMobileAudioContext();
+                              void speakAssistantReply(
+                                activeAvatarTeleprompterInfo.script,
+                                activeAvatarConsultant.voicePersona
+                              );
                             }
                           }}
                           className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition-all cursor-pointer shadow-sm ${
@@ -2704,14 +2814,12 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
                           {isAiSpeaking ? (
                             <>
                               <VolumeX className="h-4 w-4 shrink-0" />
-                              <span>Detener voz del Consultor</span>
+                              <span>Detener voz de NEXO</span>
                             </>
                           ) : (
                             <>
                               <Volume2 className="h-4 w-4 shrink-0" />
-                              <span>
-                                Escuchar estrategia con {activeAvatarConsultant.name.split(' ')[1]}
-                              </span>
+                              <span>Escuchar estrategia con NEXO</span>
                             </>
                           )}
                         </button>
@@ -2723,7 +2831,7 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
                   <div className="pt-3 border-t border-slate-800/90 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-amber-300">
-                        ⚡ PÍDELE AL AVATAR UNA ESTRATEGIA DIRECTA (CERO ROLLOS, 100% ROI MEXICALI):
+                        ⚡ PÍDELE A NEXO UNA ESTRATEGIA DIRECTA (CERO ROLLOS, 100% MARKETING MEXICALI):
                       </span>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -2764,12 +2872,11 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
                             onClick={() => {
                               setAvatarStrategyTopic(topicBtn.key);
                               if (voiceAutoSpeakEnabled) {
-                                window.requestAnimationFrame(() => {
-                                  void speakAssistantReply(
-                                    topicBtn.script,
-                                    activeAvatarConsultant.voicePersona
-                                  );
-                                });
+                                unlockMobileAudioContext();
+                                void speakAssistantReply(
+                                  topicBtn.script,
+                                  activeAvatarConsultant.voicePersona
+                                );
                               }
                             }}
                             className={`px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition-all cursor-pointer border ${
@@ -2810,12 +2917,11 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
                             setDetectedSector(playbook.businessType);
                             setBusinessTypeInput(playbook.businessType);
                             if (voiceAutoSpeakEnabled) {
-                              window.requestAnimationFrame(() => {
-                                void speakAssistantReply(
-                                  playbook.spokenPitch,
-                                  activeAvatarConsultant.voicePersona
-                                );
-                              });
+                              unlockMobileAudioContext();
+                              void speakAssistantReply(
+                                playbook.spokenPitch,
+                                activeAvatarConsultant.voicePersona
+                              );
                             }
                           }}
                           className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-1.5 ${
@@ -2842,43 +2948,15 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
                   </div>
                 </div>
 
-                {/* Barra de consulta personalizada al Avatar Experto (Texto o Voz) */}
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (!avatarCustomQuery.trim()) return;
-                    const q = avatarCustomQuery.trim();
-                    setAvatarCustomQuery('');
-                    void sendMessage(q, { fromVoiceSession: voiceAutoSpeakEnabled });
+                {/* Barra aislada (React.memo) de consulta personalizada al Avatar Experto (Texto o Voz) */}
+                <AvatarCustomQueryBar
+                  consultantName={activeAvatarConsultant.name}
+                  isSending={isSending}
+                  voiceAutoSpeakEnabled={voiceAutoSpeakEnabled}
+                  onSubmitQuery={(q, fromVoice) => {
+                    void sendMessage(q, { fromVoiceSession: fromVoice });
                   }}
-                  className="relative z-10 pt-3 border-t border-slate-800/90 flex flex-wrap sm:flex-nowrap items-center gap-2"
-                >
-                  <input
-                    type="text"
-                    value={avatarCustomQuery}
-                    onChange={(e) => setAvatarCustomQuery(e.target.value)}
-                    disabled={isSending}
-                    placeholder={`Pregúntale a ${activeAvatarConsultant.name} sobre combos, ROI o competencia en Mexicali...`}
-                    className="flex-1 min-w-[180px] rounded-xl bg-slate-950 border border-slate-700/90 px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
-                  />
-                  <VoiceDictationButton
-                    variant="dark"
-                    label="Hablar"
-                    disabled={isSending}
-                    onTranscript={(dictated) => {
-                      setAvatarCustomQuery(dictated);
-                      void sendMessage(dictated, { fromVoiceSession: voiceAutoSpeakEnabled });
-                    }}
-                  />
-                  <button
-                    type="submit"
-                    disabled={isSending || !avatarCustomQuery.trim()}
-                    className="px-4 py-2.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] disabled:opacity-50 text-white text-xs font-bold transition-colors inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-                  >
-                    <span>Consultar Estrategia</span>
-                    <Send className="h-3.5 w-3.5" />
-                  </button>
-                </form>
+                />
               </div>
 
               {/* Panel Derecho: Pizarra Ejecutiva del Avatar con Plan Maestro PyME en 3 Pasos + ROI Math */}
@@ -2930,15 +3008,15 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
 
                     <div className="rounded-2xl bg-slate-950/90 border border-amber-500/30 p-3.5 space-y-1">
                       <div className="text-[10px] font-mono uppercase text-amber-300 font-bold">
-                        ESCUDO GOOGLE MAPS 5★
+                        GOOGLE MAPS OFICIAL
                       </div>
                       <div className="text-xs font-bold text-white leading-snug">
-                        Placa NFC + Filtro Privado 1★–3★
+                        Placa NFC + Acceso Libre + Buzón Gerencia
                       </div>
                     </div>
                   </div>
 
-                  {/* Paso 1, Paso 2 y Paso 3 del Consultor Avatar */}
+                  {/* Paso 1, Paso 2 y Paso 3 de NEXO Estratega */}
                   <div className="space-y-3">
                     <div className="rounded-2xl bg-slate-950/85 border border-slate-800 p-4 space-y-1.5">
                       <div className="text-xs font-mono font-bold text-cyan-400">
@@ -2951,7 +3029,7 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
 
                     <div className="rounded-2xl bg-slate-950/85 border border-slate-800 p-4 space-y-2">
                       <div className="text-xs font-mono font-bold text-cyan-400">
-                        2. ARQUITECTURA NEXO RECOMENDADA POR EL AVATAR
+                        2. ARQUITECTURA NEXO RECOMENDADA PARA TU GIRO
                       </div>
                       <ul className="space-y-2">
                         {activeAvatarPlaybook.step2Architecture.map((item, idx) => (
@@ -2985,14 +3063,17 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
                         </span>
                         <button
                           type="button"
-                          onClick={() =>
-                            isAiSpeaking
-                              ? stopAiSpeech()
-                              : void speakAssistantReply(
-                                  lastMessage.content,
-                                  activeAvatarConsultant.voicePersona
-                                )
-                          }
+                          onClick={() => {
+                            if (isAiSpeaking) {
+                              stopAiSpeech();
+                            } else {
+                              unlockMobileAudioContext();
+                              void speakAssistantReply(
+                                lastMessage.content,
+                                activeAvatarConsultant.voicePersona
+                              );
+                            }
+                          }}
                           className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-cyan-300 inline-flex items-center gap-1 cursor-pointer"
                         >
                           <Volume2 className="h-3 w-3" />
@@ -3399,6 +3480,24 @@ export const NexoAiSection: React.FC<NexoAiSectionProps> = React.memo(({
                 </motion.div>
               ))}
             </motion.div>
+          )}
+
+          {activeModeTab === 'google-maps' && (
+            <NexoGoogleMapsExpertPanel
+              initialAiMode={currentAiStatus}
+              officialWhatsapp={officialWhatsapp}
+              onApplySummaryToLeadForm={onApplySummaryToLeadForm}
+            />
+          )}
+
+          {activeModeTab === 'google-ads' && (
+            <NexoGoogleAdsExpertPanel
+              businessName={businessName}
+              cityLabel={cityLabel}
+              officialWhatsapp={officialWhatsapp}
+              businessProfiles={businessProfiles}
+              onApplySummaryToLeadForm={onApplySummaryToLeadForm}
+            />
           )}
         </AnimatePresence>
         </motion.div>

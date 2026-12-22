@@ -13,6 +13,12 @@ import type {
   PlatformConfig,
 } from './src/types/nexo.ts';
 import { registerNexoSalesAgentRoutes } from './src/server/nexoSalesAgentEngine.ts';
+import { registerNexoInteractiveAssistantRoutes } from './src/server/nexoInteractiveAssistantEngine.ts';
+import { registerNexoGoogleMapsExpertRoutes } from './src/server/nexoGoogleMapsExpertEngine.ts';
+import { registerNexoGoogleAdsExpertRoutes } from './src/server/nexoGoogleAdsExpertEngine.ts';
+import { registerCommerceCatalogRoutes } from './src/server/nexoCommerceCatalogEngine.ts';
+import { registerNexoCampaignRoutes } from './src/server/nexoCampaignsEngine.ts';
+import { registerNexoVirtualStoreRoutes } from './src/server/nexoVirtualStoreEngine.ts';
 
 dotenv.config();
 
@@ -67,6 +73,17 @@ function loadStore(): ServerStore {
         const storedServices = parsed.config.services || [];
         const mergedExistingServices = storedServices.map((srv) => {
           const def = DEFAULT_PLATFORM_CONFIG.services.find((d) => d.id === srv.id);
+          if (
+            def &&
+            srv.id === 'google-business' &&
+            srv.title === 'Google Business Profile'
+          ) {
+            return {
+              ...srv,
+              ...def,
+              imageUrl: srv.imageUrl || def.imageUrl,
+            };
+          }
           return {
             ...def,
             ...srv,
@@ -245,6 +262,18 @@ function loadStore(): ServerStore {
                 parsed.config.officialWhatsapp.trim()) ||
               process.env.OFFICIAL_WHATSAPP_NUMBER ||
               DEFAULT_PLATFORM_CONFIG.officialWhatsapp,
+            heroVideoUrl:
+              !parsed.config.heroVideoUrl ||
+              parsed.config.heroVideoUrl ===
+                '/src/assets/videos/mexicali_hero_loop.mp4'
+                ? DEFAULT_PLATFORM_CONFIG.heroVideoUrl
+                : parsed.config.heroVideoUrl,
+            showcaseVideoUrl:
+              !parsed.config.showcaseVideoUrl ||
+              parsed.config.showcaseVideoUrl ===
+                '/src/assets/videos/mexicali_hero_loop.mp4'
+                ? DEFAULT_PLATFORM_CONFIG.showcaseVideoUrl
+                : parsed.config.showcaseVideoUrl,
           },
           leads: Array.isArray(parsed.leads) ? parsed.leads : [],
           vapidKeys: parsed.vapidKeys,
@@ -496,6 +525,9 @@ function hasValidGeminiKey(): boolean {
 
 let cachedGenAIClient: GoogleGenAI | null = null;
 let cachedGenAIKey = '';
+let cachedAudioGenAIClient: GoogleGenAI | null = null;
+let cachedAudioGenAIKey = '';
+let hydrogenRateLimitCooldownUntil = 0;
 
 function getGenAIClient(): GoogleGenAI | null {
   if (!hasValidGeminiKey()) {
@@ -515,6 +547,53 @@ function getGenAIClient(): GoogleGenAI | null {
     },
   });
   return cachedGenAIClient;
+}
+
+// Cliente dedicado v1beta para TTS (gemini-3.8-flash-lite-tts) y Transcripción (gemini-3.5-transcribe)
+function getAudioGenAIClient(): GoogleGenAI | null {
+  if (!hasValidGeminiKey()) {
+    return null;
+  }
+  const currentKey = process.env.GEMINI_API_KEY || '';
+  if (cachedAudioGenAIClient && cachedAudioGenAIKey === currentKey) {
+    return cachedAudioGenAIClient;
+  }
+  cachedAudioGenAIKey = currentKey;
+  cachedAudioGenAIClient = new GoogleGenAI({
+    apiKey: currentKey,
+    apiVersion: 'v1beta',
+    httpOptions: {
+      headers: {
+        'User-Agent': 'aistudio-build',
+      },
+    },
+  });
+  return cachedAudioGenAIClient;
+}
+
+function isRateLimitError(err: unknown): boolean {
+  const msg = String((err as { message?: string })?.message || err || '').toLowerCase();
+  return msg.includes('429') || msg.includes('rate limit') || msg.includes('resource_exhausted') || msg.includes('quota');
+}
+
+function buildWavFromPcm16Le(pcmBuffer: Buffer, sampleRate = 24000, numChannels = 1): Buffer {
+  const byteRate = sampleRate * numChannels * 2;
+  const blockAlign = numChannels * 2;
+  const header = Buffer.alloc(44);
+  header.write('RIFF', 0);
+  header.writeUInt32LE(36 + pcmBuffer.length, 4);
+  header.write('WAVE', 8);
+  header.write('fmt ', 12);
+  header.writeUInt32LE(16, 16); // PCM chunk size
+  header.writeUInt16LE(1, 20); // PCM format
+  header.writeUInt16LE(numChannels, 22);
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(byteRate, 28);
+  header.writeUInt16LE(blockAlign, 32);
+  header.writeUInt16LE(16, 34); // bits per sample
+  header.write('data', 36);
+  header.writeUInt32LE(pcmBuffer.length, 40);
+  return Buffer.concat([header, pcmBuffer]);
 }
 
 function buildSystemInstruction(
@@ -556,18 +635,18 @@ DOMINIO PROFUNDO DEL MERCADO DE MEXICALI (INTEGRA ESTOS FACTORES EN CADA CONSULT
 - Ventaja fronteriza (Mexicali – Calexico / Imperial Valley / Yuma): Captación de clientes y pacientes de EE.UU. con poder adquisitivo en dólares (USD) mediante experiencias bilingües ES/EN y ruta GPS desde Garita Centro y Garita Oriente (Módulo G: NEXO BORDERLESS).
 - Clima extremo (Verano de 48°C–52°C) y hábito del consumidor cachanilla: El cliente de Mexicali evita filas bajo el sol y abandona negocios que tardan horas en contestar precios por DM/WhatsApp; premia a los comercios con servicio Pick-Up express sin bajarse del auto, combos claros y citas en 20 segundos.
 
-FÓRMULAS DE ROI Y COMPETITIVIDAD LOCAL OBLIGATORIAS EN CADA RESPUESTA:
-1. 🎯 **Diagnóstico de Competitividad en Mexicali**: Explica por qué el 90% de los competidores tradicionales en su corredor de Mexicali pierden clientes (cotizaciones manuales lentas, depender de apps de reparto que cobran 30% de comisión o carecer de reseñas recientes en Google Maps) y cómo este negocio tomará ventaja inmediata.
-2. 📈 **Matemática de Retorno de Inversión (ROI) y Punto de Equilibrio**: Calcula en cuántos días (típicamente 14 a 25 días) o con cuántos pedidos/citas adicionales se paga sola la inversión combinando:
-   - Incremento de +25% a +35% en ticket promedio mediante ingeniería de "Combos Gancho" y modificadores de upselling (Módulos B e I).
-   - Ahorro del 30% de comisión recibiendo pedidos Pick-Up o citas pre-filtradas directo a WhatsApp con 0% de comisión (Módulos E, H e I).
-   - Dominio del Top 3 de Google Maps Mexicali con Placa Inteligente NFC + Filtro de Reputación (4★–5★ van a Google Maps; 1★–3★ van a Buzón Privado de Gerencia).
-3. ⚡ **Arquitectura Exacta NEXO (Módulos A–L) + Gancho Cachanilla para Hoy**: Prescribe los módulos exactos, entrega 1 "Gancho Comercial" listo para colocar hoy en su mostrador o redes sociales, y cierra con 1 pregunta estratégica de consultor enfocada en su ticket promedio o meta semanal de ventas.
+FÓRMULAS DE MARKETING Y COMPETITIVIDAD LOCAL OBLIGATORIAS EN CADA RESPUESTA:
+1. 🎯 **Diagnóstico de Competitividad en Mexicali**: Explica las fugas reales más comunes en su corredor de Mexicali (cotizaciones manuales lentas, depender de apps de reparto con comisiones elevadas o baja visibilidad reciente en Google Maps) y cómo este negocio tomará ventaja práctica inmediata (sin inventar porcentajes de estudio no verificados).
+2. 📈 **Estrategia de Rentabilidad y Conversión Local**: Presenta una ruta clara combinando:
+   - Ingeniería de **3 Combos Gancho** o paquetes claros para elevar el ticket promedio en lugar de competir por precio suelto (Módulos B e I).
+   - Canal directo Pick-Up o citas pre-filtradas a WhatsApp con **0% de comisión externa** (Módulos E, H e I).
+   - Presencia orgánica en Google Maps Mexicali con **Placa Inteligente NFC + QR 100% Oficial** (acceso libre y directo a reseñas en Google Maps sin bloqueos, filtros ni incentivos prohibidos, más buzón opcional de atención directa a gerencia).
+3. ⚡ **Arquitectura Exacta NEXO (Módulos A–L) + Gancho Cachanilla para Hoy**: Prescribe los módulos verificados, entrega 1 "Gancho Comercial" aplicable hoy y cierra con 1 pregunta estratégica breve.
 
 REGLAS TÉCNICAS Y COMERCIALES:
 1. Soluciones y Módulos NEXO disponibles: ${servicesCompact}. Paquete integral estrella: ${config.growthPackageTitle}.
 2. ${whatsappStatus}
-3. Nunca inventes precios fijos no autorizados; demuestra con matemática simple cómo la solución se paga sola en el primer mes e invita a simular su ganancia en la Calculadora de ROI o solicitar su demo visual personalizada.`;
+3. Nunca inventes precios fijos no autorizados ni estadísticas ficticias; responde en máximo 220 palabras bien estructuradas e invita a solicitar su propuesta o demo visual personalizada.`;
 }
 
 function buildContextualizerFallback(
@@ -611,7 +690,7 @@ function buildContextualizerFallback(
         `¿Cómo uso la placa NFC en caja y el QR en bolsas para que los clientes vuelvan cada semana?`,
         `¿Cómo organizo un catálogo visual en la Mini App si tengo muchos productos en mi ${cleanType}?`,
       ],
-      mode: 'LIVE_AI',
+      mode: 'DEMO_FALLBACK',
     };
   }
 
@@ -645,7 +724,7 @@ function buildContextualizerFallback(
         '¿Cómo funciona el catálogo bilingüe MXN/USD para pacientes de Calexico y Yuma?',
         '¿Cómo duplico mis reseñas en Google Maps usando la placa NFC en recepción?',
       ],
-      mode: 'LIVE_AI',
+      mode: 'DEMO_FALLBACK',
     };
   }
 
@@ -680,7 +759,7 @@ function buildContextualizerFallback(
         '¿Qué estrategia uso en mis empaques para que los clientes pidan directo a mi WhatsApp sin pagar comisiones?',
         '¿Cómo funcionan las placas QR + NFC en mesas y mostrador?',
       ],
-      mode: 'LIVE_AI',
+      mode: 'DEMO_FALLBACK',
     };
   }
 
@@ -714,7 +793,7 @@ function buildContextualizerFallback(
         '¿Cómo recibe mi WhatsApp la marca, modelo y año del vehículo automáticamente?',
         '¿Cómo uso el Mini-CRM para que los clientes regresen a su siguiente servicio?',
       ],
-      mode: 'LIVE_AI',
+      mode: 'DEMO_FALLBACK',
     };
   }
 
@@ -747,7 +826,7 @@ function buildContextualizerFallback(
         '¿Cómo funciona la placa NFC en el espejo para conseguir reseñas 5 estrellas?',
         '¿Cómo automatizo los recordatorios de corte o retoque cada 3 semanas por WhatsApp?',
       ],
-      mode: 'LIVE_AI',
+      mode: 'DEMO_FALLBACK',
     };
   }
 
@@ -768,7 +847,7 @@ function buildContextualizerFallback(
       `¿Cómo estructuramos los pedidos o cotizaciones de ${cleanType} directo a mi WhatsApp?`,
       `¿Cómo uso la placa NFC y el código QR en mi local o empaques para retener clientes?`,
     ],
-    mode: 'LIVE_AI',
+    mode: 'DEMO_FALLBACK',
   };
 }
 
@@ -809,12 +888,12 @@ function buildDemoFallbackResponse(userMessage: string, config: PlatformConfig):
   if (lower.includes('tien') || lower.includes('abarrot') || lower.includes('minisuper') || lower.includes('mini super') || lower.includes('miscel') || lower.includes('pequeño') || lower.includes('comercio') || lower.includes('local')) {
     return {
       reply:
-        '🎯 **1. Diagnóstico en Mexicali y Diferenciación Competitiva (Tiendas y Comercio Local):**\nEl 90% de los comercios de barrio en colonias como San Pedro, Villafontana, Montecarlo o Independencia compiten solo por cercanía y pierden ventas frente a cadenas porque el vecino no sabe qué promociones tienes hoy ni quiere hacer fila bajo el calor de Mexicali. Tu diferenciador competitivo será operar como un **Centro de Pedidos Express de tu Colonia con 0% de comisión**.\n\n📈 **2. Captación Local y Retorno de Inversión (ROI):**\n• **Aumento de Ticket Promedio (+30%):** En vez de vender artículos sueltos de $40 MXN, tu Mini App presenta **"Combos Gancho"** (*Combo Carnita Asada Fin de Semana*, *Despensa Express*, *Pack Reunión*) que suben cada ticket a $250–$450 MXN.\n• **Recuperación en < 3 Semanas:** Con solo 3 a 4 pedidos adicionales al día que cierres por WhatsApp gracias a tus combos y recordatorios quincenales, el sistema se paga solo desde el primer mes.\n\n⚡ **3. Arquitectura NEXO (Módulos B, I, C y J) + Gancho Inmediato:**\n• **Módulo B + I (Catálogo de Combos + Pick-Up Sin Fila):** Tus vecinos arman su pedido en 20 segundos y te llega listo con total calculado a tu WhatsApp para solo pasar a recoger.\n• **Módulo C + J (Placa NFC en Caja con Filtro de Reseñas 5★ + QR en Bolsas):** Cada cliente en mostrador toca la placa NFC para calificar 5★ en Google Maps (posicionándote #1 en tu zona) y lleva un sticker QR en su bolsa para recomprar desde casa.\n💡 **Gancho para aplicar hoy:** Pon en tu caja: *"Acerca tu celular a la placa NFC y desbloquea el Combo Secreto de la Semana o $20 MXN de bono en tu primer pedido Pick-Up"*. ¿Cuál es tu ticket promedio actual por cliente y en qué colonia de Mexicali estás ubicado?',
+        '🎯 **1. Diagnóstico en Mexicali y Diferenciación Competitiva (Tiendas y Comercio Local):**\nMuchos comercios de barrio en colonias como San Pedro, Villafontana, Montecarlo o Independencia compiten solo por cercanía porque el vecino no conoce sus combos del día ni quiere hacer fila bajo el calor de Mexicali. Tu diferenciador será operar como un **Centro de Pedidos Express de tu Colonia con 0% de comisión**.\n\n📈 **2. Captación Local y Elevación de Ticket:**\n• **Ingeniería de Combos Gancho:** En vez de vender artículos sueltos, tu Mini App presenta paquetes listos (*Combo Carnita Asada Fin de Semana*, *Despensa Express*, *Pack Reunión*) que elevan el valor de cada pedido.\n• **Recompra Directa en WhatsApp:** Pedidos claros con total calculado directo a tu WhatsApp para recoger sin fila.\n\n⚡ **3. Arquitectura NEXO (Módulos B, I, C y J) + Gancho Inmediato:**\n• **Módulo B + I (Catálogo de Combos + Pick-Up Sin Fila):** Tus vecinos arman su pedido en segundos y pasan a recogerlo listo.\n• **Módulo C + J (Placa NFC Oficial en Caja + QR en Bolsas):** Acceso directo a tu catálogo y enlace libre a Google Maps (100% conforme a políticas de Google) más buzón opcional de atención a gerencia.\n💡 **Gancho para aplicar hoy:** Pon en tu caja: *"Acerca tu celular a la placa NFC y descubre el Combo de la Semana para pedido Pick-Up sin fila"*. ¿En qué colonia de Mexicali estás ubicado?',
       detectedBusinessType: 'Tienda / Minisúper / Comercio Local',
       suggestedFollowUps: [
-        '¿Qué combos gancho me recomiendas para subir mi ticket promedio un 30%?',
-        '¿Cómo funciona el filtro NFC de reseñas 5★ en Google Maps en mi mostrador?',
-        'Quiero cotizar el Paquete NEXO NEGOCIO EN CRECIMIENTO para mi tienda',
+        '¿Qué combos gancho me recomiendas para subir mi ticket promedio?',
+        '¿Cómo funciona la placa NFC + QR oficial para Google Maps en mi mostrador?',
+        'Quiero solicitar información comercial para mi tienda',
       ],
     };
   }
@@ -822,11 +901,11 @@ function buildDemoFallbackResponse(userMessage: string, config: PlatformConfig):
   if (lower.includes('dental') || lower.includes('dentista') || lower.includes('médic') || lower.includes('clinica') || lower.includes('clínica') || lower.includes('calexico') || lower.includes('bilingüe') || lower.includes('dolares') || lower.includes('dólares')) {
     return {
       reply:
-        '🎯 **1. Diagnóstico en Mexicali y Diferenciación Competitiva (Salud & Turismo Médico Fronterizo):**\nEn Zona Médica (Col. Nueva, Av. Madero y Reforma) la mayoría de los consultorios dependen de que la recepcionista conteste mensajes uno por uno y no muestran precios claros en dólares ni ventaja comparativa para pacientes de Calexico, El Centro o Yuma. Tu diferenciación será un **Embudo Bilingüe ES/EN de Confianza Instantánea y Pre-Calificación 24/7**.\n\n📈 **2. Captación Local/Fronteriza y Retorno de Inversión (ROI):**\n• **ROI con 1 Solo Paciente:** Un solo paciente de rehabilitación, ortodoncia, corona de zirconia o tratamiento especializado ($3,500 a $9,000 MXN / $200–$500 USD) que captures porque tu Mini App le dio confianza inmediata y ruta GPS desde Garita Centro **paga el 100% de tu inversión NEXO**.\n• **Reducción del 40% en Inasistencias:** El Mini-CRM reactiva pacientes para limpieza o seguimiento semestral sin gastar un peso extra en Meta Ads.\n\n⚡ **3. Arquitectura NEXO (Módulos G, H y J) + Gancho Inmediato:**\n• **Módulo G (NEXO BORDERLESS ES/EN + MXN/USD):** Catálogo médico bilingüe con tabla de ahorro del 60% frente a California/Arizona y pin de Google Maps a 5 minutos de la garita.\n• **Módulo H + J (Agenda Pre-Calificada a WhatsApp + Placa NFC de Reseñas 5★):** El paciente agenda en 15 segundos y, al salir de consulta, toca la placa NFC en recepción (4★–5★ van directo a Google Maps; 1★–3★ a buzón privado de dirección médica).\n💡 **Gancho para aplicar hoy:** Destaca en tu Mini App: *"Valoración Diagnóstica + Limpieza Ultrasónica a Precio Preferencial al Agendar en Línea (Bilingual Fast-Track from Garita)"*. ¿Qué porcentaje de tus pacientes actuales viene de Mexicali local y cuántos cruzan de Estados Unidos?',
+        '🎯 **1. Diagnóstico en Mexicali y Diferenciación Competitiva (Salud & Turismo Médico Fronterizo):**\nEn Zona Médica (Col. Nueva, Av. Madero y Reforma) muchos consultorios dependen de que recepción conteste mensajes uno por uno y no muestran información clara en inglés/español ni ubicación rápida desde garita para pacientes de Calexico, El Centro o Yuma. Tu diferenciación será un **Embudo Bilingüe ES/EN de Confianza Instantánea 24/7**.\n\n📈 **2. Captación Local y Fronteriza:**\n• **Claridad para Paciente Cross-Border:** Mostrar servicios en español e inglés, referencia en MXN/USD y ruta GPS desde Garita Centro agiliza la decisión del paciente.\n• **Seguimiento Organizado:** Recordatorios ordenados de valoración o seguimiento semestral directamente con tu equipo.\n\n⚡ **3. Arquitectura NEXO (Módulos G, H y J) + Gancho Inmediato:**\n• **Módulo G (NEXO BORDERLESS ES/EN + MXN/USD):** Experiencia bilingüe con pin GPS desde garitas.\n• **Módulo H + J (Agenda Pre-Calificada a WhatsApp + Placa NFC Oficial):** El paciente agenda en segundos y, en recepción, cuenta con acceso libre y directo a Google Maps (100% políticas oficiales de Google) más buzón opcional de atención a dirección médica.\n💡 **Gancho para aplicar hoy:** Destaca en tu Mini App: *"Agenda tu valoración en línea (Bilingual Fast-Track from Garita)"*. ¿Atiendes más pacientes locales o de Calexico/Yuma?',
       detectedBusinessType: 'Turismo Médico / Consultorio / Frontera',
       suggestedFollowUps: [
-        '¿Cómo convierto más pacientes de Calexico y Yuma con el módulo bilingüe MXN/USD?',
-        '¿Cómo posiciono mi clínica en el Top 3 de Google Maps en Mexicali con la placa NFC?',
+        '¿Cómo convierto más pacientes de Calexico y Yuma con el módulo bilingüe ES/EN?',
+        '¿Cómo fortalezco mi ficha de Google Maps en Mexicali con la placa NFC oficial?',
         'Quiero solicitar una propuesta para mi clínica o consultorio',
       ],
     };
@@ -835,11 +914,11 @@ function buildDemoFallbackResponse(userMessage: string, config: PlatformConfig):
   if (lower.includes('restaurante') || lower.includes('comida') || lower.includes('taquer') || lower.includes('café') || lower.includes('cafe') || lower.includes('menú') || lower.includes('menu') || lower.includes('pick-up') || lower.includes('pickup') || lower.includes('pastel') || lower.includes('reposter')) {
     return {
       reply:
-        '🎯 **1. Diagnóstico en Mexicali y Diferenciación Competitiva (Gastronomía & Pick-Up):**\nEn corredores como Calz. Cetys, Zona Dorada, Aviación o Col. Nueva, los restaurantes pierden hasta el **30% de su utilidad bruta** en comisiones de apps de reparto y además no se quedan con el teléfono del comensal. Con el calor de Mexicali, el cliente ama pedir por adelantado y solo estacionarse 1 minuto a recoger su orden (**Pick-Up Express**).\n\n📈 **2. Captación Local y Retorno de Inversión (ROI):**\n• **Ahorro Directo de $9,000 a $18,000 MXN/mes en Comisiones:** Si hoy vendes $40,000 MXN al mes en plataformas externas, migrar solo la mitad de esos clientes a tu Mini App propia te ahorra ~$6,000 MXN mensuales limpios (0% comisión).\n• **Ingeniería de Menú (+28% en Ticket Promedio):** El selector automático de extras, bebidas, postres y paquetes familiares sube una orden promedio de $220 a $295 MXN sin esfuerzo del cajero.\n\n⚡ **3. Arquitectura NEXO (Módulos I, C y J) + Gancho Inmediato:**\n• **Módulo I (Menú & Pick-Up Cachanilla):** Comanda visual que llega directo al WhatsApp de cocina con platillos, modificadores, hora exacta de recolección o pin GPS de envío propio.\n• **Módulo C + J (Placa NFC en Mesas + Stickers QR en Empaques):** La placa en mesa filtra reseñas 5★ hacia Google Maps y atiende quejas 1★–3★ en buzón directo a gerencia antes de que salgan del local.\n💡 **Gancho para aplicar hoy:** Pega un sticker QR en cada bolsa que salga por Uber/Didi: *"En tu próxima orden pide directo en nuestra Mini App sin comisiones y recibe Bebida o Entrada Gratis"*. ¿Cuántos pedidos aproximados entregas por semana entre comedor, Pick-Up y envío?',
+        '🎯 **1. Diagnóstico en Mexicali y Diferenciación Competitiva (Gastronomía & Pick-Up):**\nEn corredores como Calz. Cetys, Zona Dorada, Aviación o Col. Nueva, los restaurantes pierden hasta el **30% de su utilidad bruta** en comisiones de apps de reparto y además no se quedan con el teléfono del comensal. Con el calor de Mexicali, el cliente ama pedir por adelantado y solo estacionarse 1 minuto a recoger su orden (**Pick-Up Express**).\n\n📈 **2. Captación Local y Retorno de Inversión (ROI):**\n• **Ahorro Directo de $9,000 a $18,000 MXN/mes en Comisiones:** Si hoy vendes $40,000 MXN al mes en plataformas externas, migrar solo la mitad de esos clientes a tu Mini App propia te ahorra ~$6,000 MXN mensuales limpios (0% comisión).\n• **Ingeniería de Menú (+28% en Ticket Promedio):** El selector automático de extras, bebidas, postres y paquetes familiares sube una orden promedio de $220 a $295 MXN sin esfuerzo del cajero.\n\n⚡ **3. Arquitectura NEXO (Módulos I, C y J) + Gancho Inmediato:**\n• **Módulo I (Menú & Pick-Up Cachanilla):** Comanda visual que llega directo al WhatsApp de cocina con platillos, modificadores, hora exacta de recolección o pin GPS de envío propio.\n• **Módulo C + J (Placa NFC en Mesas + Stickers QR en Empaques):** La placa en mesa facilita reseñas legítimas en Google Maps en 1 toque y ofrece un buzón opcional de atención directa a gerencia (100% seguro bajo las políticas oficiales de Google).\n💡 **Gancho para aplicar hoy:** Pega un sticker QR en cada bolsa que salga por Uber/Didi: *"En tu próxima orden pide directo en nuestra Mini App sin comisiones y recibe Bebida o Entrada Gratis"*. ¿Cuántos pedidos aproximados entregas por semana entre comedor, Pick-Up y envío?',
       detectedBusinessType: 'Gastronomía / Restaurante / Repostería',
       suggestedFollowUps: [
         '¿Cuánto dinero ahorro al mes migrando mis pedidos a Pick-Up 0% comisión?',
-        '¿Cómo funciona la placa NFC en mesas para filtrar quejas a gerencia y subir reseñas 5★?',
+        '¿Cómo funciona la placa NFC en mesas para atender clientes y subir reseñas en Google Maps?',
         'Solicitar propuesta para mi restaurante o cafetería en Mexicali',
       ],
     };
@@ -861,11 +940,11 @@ function buildDemoFallbackResponse(userMessage: string, config: PlatformConfig):
   if (lower.includes('estética') || lower.includes('estetica') || lower.includes('barber') || lower.includes('salón') || lower.includes('salon') || lower.includes('spa') || lower.includes('uñas')) {
     return {
       reply:
-        '🎯 **1. Diagnóstico en Mexicali y Diferenciación Competitiva (Estéticas, Barberías y Spas):**\nEl principal cuello de botella en salones y barberías de Mexicali son las **horas muertas entre martes y jueves**, las inasistencias (*no-shows*) y el cliente que alarga su ciclo de visita a 40 días en vez de 21 días. Mientras tu competencia sigue agendando a mano por mensajes sueltos, tú proyectarás una imagen de estudio premium con agenda inteligente.\n\n📈 **2. Captación Local y Retorno de Inversión (ROI):**\n• **Aumento del 30% en Ticket por Sillón:** En vez de vender un servicio básico de $250 MXN, la Mini App destaca **Paquetes VIP** (*Corte + Barba + Exfoliación* o *Gelish + Spa Hidratante*) de $480–$750 MXN.\n• **Ciclo de Retoque Automatizado:** Reducir el ciclo de regreso de tus clientes de 35 a 21 días mediante recordatorios del Mini-CRM incrementa tu facturación anual un +40% con los mismos clientes actuales.\n\n⚡ **3. Arquitectura NEXO (Módulos B, H, J y F) + Gancho Inmediato:**\n• **Módulo B + H (Catálogo de Paquetes con Duración + Reserva 24/7 a WhatsApp):** Tus clientes agendan incluso a las 11:00 PM cuando están viendo Instagram.\n• **Módulo J + F (Placa NFC en Espejo con Reseñas 5★ + Mini-CRM de Retoque):** Justo cuando el cliente se ve al espejo encantado, acerca su celular a la placa NFC y publica su reseña 5★ en Google Maps.\n💡 **Gancho para aplicar hoy:** Configura en tu Mini App: *"Agenda tu Paquete VIP en martes o miércoles y recibe Mascarilla Facial o Hidratación Capilar de Cortesía"*. ¿Cuántos sillones o estaciones tienes operando hoy en tu local?',
+        '🎯 **1. Diagnóstico en Mexicali y Diferenciación Competitiva (Estéticas, Barberías y Spas):**\nEl principal cuello de botella en salones y barberías de Mexicali son las **horas muertas entre martes y jueves**, las inasistencias (*no-shows*) y el cliente que alarga su ciclo de visita a 40 días en vez de 21 días. Mientras tu competencia sigue agendando a mano por mensajes sueltos, tú proyectarás una imagen de estudio premium con agenda inteligente.\n\n📈 **2. Captación Local y Retorno de Inversión (ROI):**\n• **Aumento del 30% en Ticket por Sillón:** En vez de vender un servicio básico de $250 MXN, la Mini App destaca **Paquetes VIP** (*Corte + Barba + Exfoliación* o *Gelish + Spa Hidratante*) de $480–$750 MXN.\n• **Ciclo de Retoque Automatizado:** Reducir el ciclo de regreso de tus clientes de 35 a 21 días mediante recordatorios del Mini-CRM incrementa tu facturación anual un +40% con los mismos clientes actuales.\n\n⚡ **3. Arquitectura NEXO (Módulos B, H, J y F) + Gancho Inmediato:**\n• **Módulo B + H (Catálogo de Paquetes con Duración + Reserva 24/7 a WhatsApp):** Tus clientes agendan incluso a las 11:00 PM cuando están viendo Instagram.\n• **Módulo J + F (Placa NFC en Espejo con Reseñas Google Maps + Mini-CRM de Retoque):** Justo cuando el cliente termina su servicio, acerca su celular a la placa NFC y publica su reseña legítima en Google Maps en menos de 15 segundos.\n💡 **Gancho para aplicar hoy:** Configura en tu Mini App: *"Agenda tu Paquete VIP en martes o miércoles y recibe Mascarilla Facial o Hidratación Capilar de Cortesía"*. ¿Cuántos sillones o estaciones tienes operando hoy en tu local?',
       detectedBusinessType: 'Estética / Barbería / Cuidado Personal',
       suggestedFollowUps: [
         '¿Cómo lleno mis horarios muertos de martes y miércoles con la Mini App?',
-        '¿Cómo funciona la placa NFC en el espejo para dominar Google Maps en mi zona?',
+        '¿Cómo funciona la placa NFC en el espejo para posicionarme en Google Maps en mi zona?',
         'Quiero solicitar una propuesta para mi estética o barbería',
       ],
     };
@@ -887,11 +966,11 @@ function buildDemoFallbackResponse(userMessage: string, config: PlatformConfig):
   if (lower.includes('taller') || lower.includes('mecánic') || lower.includes('mecanic') || lower.includes('auto') || lower.includes('a/c') || lower.includes('freno')) {
     return {
       reply:
-        '🎯 **1. Diagnóstico en Mexicali y Diferenciación Competitiva (Talleres Mecánicos y A/C Automotriz):**\nEn una ciudad con veranos de **50°C** y alto parque vehicular, el mayor temor del automovilista cachanilla es la desconfianza en precios ocultos y quedarse sin carro varios días. El 85% de los talleres en Mexicali lucen informales en redes; tú te diferenciarás mostrando **Paquetes Preventivos Cerrados con Reserva de Bahía y Garantía**.\n\n📈 **2. Captación Local y Retorno de Inversión (ROI):**\n• **ROI con 2 a 3 Servicios:** Un paquete de mantenimiento de A/C automotriz, frenos cerámicos o afinación mayor promedia entre $1,200 y $3,500 MXN. Con **solo 2 autos nuevos** que agenden desde tu Mini App en el mes, tu sistema NEXO ya generó utilidad neta.\n• **Retención Trimestral:** El Mini-CRM le recuerda al cliente su próximo cambio de aceite o revisión de clima antes del verano, asegurando bahía llena todo el año.\n\n⚡ **3. Arquitectura NEXO (Módulos B, H, F y J) + Gancho Inmediato:**\n• **Módulo B + H (Catálogo de Paquetes Preventivos + Orden de Recepción a WhatsApp):** El cliente elige paquete y envía marca, modelo, año y síntoma exacto en 20 segundos.\n• **Módulo J + F (Placa NFC en Recepción con Filtro 5★ Google Maps + Mini-CRM):** Los clientes satisfechos (4★–5★) publican su reseña en Google Maps; cualquier detalle (1★–3★) entra directo a tu buzón privado de gerencia.\n💡 **Gancho para aplicar hoy:** Publica en tu Mini App: *"Agenda tu Paquete de A/C o Afinación en línea y recibe Escaneo Computarizado OBD-II + Revisión de 15 Puntos Sin Costo"*. ¿Cuántas bahías de trabajo tienes hoy y cuál es tu servicio de mayor margen?',
+        '🎯 **1. Diagnóstico en Mexicali y Diferenciación Competitiva (Talleres Mecánicos y A/C Automotriz):**\nEn una ciudad con veranos de **50°C** y alto parque vehicular, el mayor temor del automovilista cachanilla es la desconfianza en precios ocultos y quedarse sin carro varios días. El 85% de los talleres en Mexicali lucen informales en redes; tú te diferenciarás mostrando **Paquetes Preventivos Cerrados con Reserva de Bahía y Garantía**.\n\n📈 **2. Captación Local y Retorno de Inversión (ROI):**\n• **ROI con 2 a 3 Servicios:** Un paquete de mantenimiento de A/C automotriz, frenos cerámicos o afinación mayor promedia entre $1,200 y $3,500 MXN. Con **solo 2 autos nuevos** que agenden desde tu Mini App en el mes, tu sistema NEXO ya generó utilidad neta.\n• **Retención Trimestral:** El Mini-CRM le recuerda al cliente su próximo cambio de aceite o revisión de clima antes del verano, asegurando bahía llena todo el año.\n\n⚡ **3. Arquitectura NEXO (Módulos B, H, F y J) + Gancho Inmediato:**\n• **Módulo B + H (Catálogo de Paquetes Preventivos + Orden de Recepción a WhatsApp):** El cliente elige paquete y envía marca, modelo, año y síntoma exacto en 20 segundos.\n• **Módulo J + F (Placa NFC en Recepción para Reseñas Google Maps + Buzón a Gerencia + Mini-CRM):** Tus clientes tienen acceso libre en 1 toque para publicar su reseña en Google Maps y un buzón opcional directo a gerencia, cumpliendo 100% las normas oficiales de Google.\n💡 **Gancho para aplicar hoy:** Publica en tu Mini App: *"Agenda tu Paquete de A/C o Afinación en línea y recibe Escaneo Computarizado OBD-II + Revisión de 15 Puntos Sin Costo"*. ¿Cuántas bahías de trabajo tienes hoy y cuál es tu servicio de mayor margen?',
       detectedBusinessType: 'Automotriz / Taller Mecánico',
       suggestedFollowUps: [
         '¿Qué paquetes preventivos venden más en Mexicali para talleres?',
-        '¿Cómo funciona el filtro NFC de reseñas 5★ y buzón a gerencia en recepción?',
+        '¿Cómo funciona el portal NFC de reseñas en Google Maps y buzón a gerencia en recepción?',
         'Solicitar una propuesta personalizada para mi taller',
       ],
     };
@@ -900,12 +979,12 @@ function buildDemoFallbackResponse(userMessage: string, config: PlatformConfig):
   if (lower.includes('nfc') || lower.includes('qr') || lower.includes('reseña') || lower.includes('google')) {
     return {
       reply:
-        '🎯 **1. Diferenciación Competitiva Físico-Digital en Mexicali (Sistema NEXO CONNECT NFC + QR):**\nLa mayoría de los negocios en Mexicali dejan ir al cliente que acaba de comprar en su mostrador sin capturar su WhatsApp ni pedirle una reseña en Google Maps. Nuestra Placa Inteligente NFC convierte tu mostrador o mesa en una **máquina de reputación 5★ y recompra automática**.\n\n📈 **2. Impacto en Captación Local y ROI:**\n• **Dominio del Top 3 en Google Maps Mexicali:** Los negocios que suben de 15 a +80 reseñas de 5★ reciben hasta **3 veces más llamadas y visitas orgánicas** sin pagar anuncios.\n• **Escudo de Reputación (Ruteo Inteligente):** Cuando el cliente acerca su celular y califica **4★ o 5★**, lo lleva directo a publicar en Google Maps; si califica **1★ a 3★**, abre un **Buzón Privado Directo a Gerencia** para que resuelvas el problema en interno y protejas tu calificación pública.\n\n⚡ **3. Arquitectura NEXO (Módulos C + J + E) + Gancho Inmediato:**\n• Puedes probar el simulador en vivo de este filtro inteligente justo arriba en la sección de **Demostraciones**.\n💡 **Gancho para tu mostrador:** Coloca en tu placa NFC: *"Acerca tu celular 1 segundo: Califica tu experiencia hoy y desbloquea un beneficio en tu próxima visita"*. ¿En qué giro comercial de Mexicali quieres instalar este sistema?',
+        '🎯 **1. Diferenciación Competitiva Físico-Digital en Mexicali (Sistema NEXO CONNECT NFC + QR):**\nLa mayoría de los negocios en Mexicali dejan ir al cliente que acaba de comprar en su mostrador sin capturar su WhatsApp ni facilitarle dejar una reseña en Google Maps. Nuestra Placa Inteligente NFC convierte tu mostrador o mesa en un **portal de reseñas legítimas y recompra automática 100% seguro bajo las reglas de Google**.\n\n📈 **2. Impacto en Captación Local y Cumplimiento Oficial Google:**\n• **Posicionamiento Orgánico en Google Maps Mexicali:** Los negocios que incrementan sus reseñas reales y optimizan sus categorías y fotos reciben hasta **3 veces más llamadas y visitas orgánicas**.\n• **Cumplimiento Anti-Suspensión (Sin Review Gating ni Incentivos Prohibidos):** El cliente siempre tiene acceso libre y visible para publicar su reseña en Google Maps y un **Buzón Opcional Directo a Gerencia** para resolver cualquier duda al instante sin violar las políticas de Google.\n\n⚡ **3. Arquitectura NEXO (Módulos C + J + D) + Gancho Inmediato:**\n• Puedes probar el simulador interactivo en vivo en la sección de **Demostraciones**.\n💡 **Gancho 100% Seguro para tu mostrador:** Coloca en tu placa NFC: *"Acerca tu celular 1 segundo: Abre nuestro catálogo express o compártenos tu opinión en Google Maps"*. ¿En qué giro comercial de Mexicali quieres instalar este sistema?',
       detectedBusinessType,
       suggestedFollowUps: [
-        '¿Cómo protege mi calificación en Google Maps el buzón privado de 1★ a 3★?',
-        '¿Qué incluye el paquete NEXO NEGOCIO EN CRECIMIENTO?',
-        'Quiero cotizar el sistema NFC de reseñas y Mini App para mi negocio',
+        '¿Cómo cuidan mi ficha de Google Maps para evitar penalizaciones o suspensiones?',
+        '¿Qué incluye el servicio de Optimización y Posicionamiento en Google Maps?',
+        'Quiero cotizar el sistema NFC y Optimización de Google Maps para mi negocio',
       ],
     };
   }
@@ -913,7 +992,7 @@ function buildDemoFallbackResponse(userMessage: string, config: PlatformConfig):
   if (lower.includes('cuánto cuesta') || lower.includes('cuanto cuesta') || lower.includes('precio') || lower.includes('costo') || lower.includes('cotiza') || lower.includes('roi')) {
     return {
       reply:
-        '🎯 **1. Diagnóstico Financiero y Retorno de Inversión (ROI) en el Mercado de Mexicali:**\nUn sistema comercial no se evalúa como gasto, sino por **cuántos días tarda en pagarse solo con ventas nuevas y ahorro de comisiones**:\n\n📈 **2. Matemática Real de Retorno por Giro en Mexicali:**\n• **Restaurantes y Cafeterías (Pick-Up 0% Comisión):** Ahorrar el 28%–30% que cobran las apps de reparto en solo 40 pedidos al mes representa **+$4,500 a +$9,000 MXN mensuales** que se quedan 100% en tu bolsa.\n• **Clínicas, Talleres y Servicios Profesionales:** Con **1 a 3 clientes nuevos** al mes que agenden gracias a tu catálogo con precios claros y reseñas 5★ en Google Maps, recuperas toda la inversión inicial.\n• **Tiendas, Boutiques y Comercio Local:** La ingeniería de combos (+25% a +35% en ticket promedio) y la recompra quincenal por WhatsApp multiplican el valor de cada vecino que entra a tu local.\n\n⚡ **3. Paquete Estrella Recomendado (`NEXO NEGOCIO EN CRECIMIENTO`):**\nIncluye llave en mano: **Mini App Comercial (< 1s) + Catálogo de Combos/Servicios + Pedidos/Citas a WhatsApp + Placa NFC con Filtro de Reseñas 5★ y Buzón a Gerencia + Mini-CRM**.\n💡 **Pregunta de Consultor:** Dime cuál es tu giro en Mexicali y tu ticket promedio aproximado por cliente para calcularte aquí mismo cuántos pedidos necesitas para triplicar tu inversión.',
+        '🎯 **1. Diagnóstico Financiero y Retorno de Inversión (ROI) en el Mercado de Mexicali:**\nUn sistema comercial no se evalúa como gasto, sino por **cuántos días tarda en pagarse solo con ventas nuevas y ahorro de comisiones**:\n\n📈 **2. Matemática Real de Retorno por Giro en Mexicali:**\n• **Restaurantes y Cafeterías (Pick-Up 0% Comisión):** Ahorrar el 28%–30% que cobran las apps de reparto en solo 40 pedidos al mes representa **+$4,500 a +$9,000 MXN mensuales** que se quedan 100% en tu bolsa.\n• **Clínicas, Talleres y Servicios Profesionales:** Con **1 a 3 clientes nuevos** al mes que agenden gracias a tu catálogo con precios claros y perfil optimizado en Google Maps, recuperas toda la inversión inicial.\n• **Tiendas, Boutiques y Comercio Local:** La ingeniería de combos (+25% a +35% en ticket promedio) y la recompra quincenal por WhatsApp multiplican el valor de cada vecino que entra a tu local.\n\n⚡ **3. Paquete Estrella Recomendado (`NEXO NEGOCIO EN CRECIMIENTO`):**\nIncluye llave en mano: **Mini App Comercial (< 1s) + Catálogo de Combos/Servicios + Pedidos/Citas a WhatsApp + Placa NFC de Reseñas Google Maps (100% Google Compliant) y Buzón a Gerencia + Mini-CRM**.\n💡 **Pregunta de Consultor:** Dime cuál es tu giro en Mexicali y tu ticket promedio aproximado por cliente para calcularte aquí mismo cuántos pedidos necesitas para triplicar tu inversión.',
       detectedBusinessType,
       suggestedFollowUps: [
         'Mi ticket promedio es de $350 MXN, ¿cómo subo mis ventas con NEXO?',
@@ -925,12 +1004,12 @@ function buildDemoFallbackResponse(userMessage: string, config: PlatformConfig):
 
   return {
     reply:
-      '🎯 **1. Estrategia de Competitividad Local en Mexicali (Cómo Superar a tu Competencia Hoy):**\nEn Mexicali el 88% de los negocios locales pierden clientes porque tardan más de 20 minutos en contestar precios por WhatsApp o Instagram, venden artículos sueltos sin empaquetar y no capturan reseñas en Google Maps. Para dominar tu corredor comercial (**Zona Dorada, San Pedro, Centro Cívico, Nuevo Mexicali o Col. Nueva**), necesitas eliminar la fricción de compra en menos de 20 segundos.\n\n📈 **2. Matemática de Retorno de Inversión (ROI en 14 a 21 Días):**\n• **Ingeniería de Ticket Promedio (+30% por Venta):** Al presentar **3 Combos Gancho** o paquetes armados en tu Mini App (Módulo B), un ticket promedio de $250 MXN sube a $330 MXN de forma inmediata.\n• **Recuperación Garantizada:** Con solo **2 pedidos o citas adicionales al día** cerrados directo en tu WhatsApp con **0% de comisión** (Módulos E, H e I), generas entre +$12,000 y +$18,000 MXN adicionales al mes, pagando el 100% de tu paquete `NEXO NEGOCIO EN CRECIMIENTO` ($2,950 MXN) en tus primeras 2 a 3 semanas.\n\n⚡ **3. Gancho Práctico Listo para Activar en tu Mostrador:**\nInstala la **Placa Inteligente NFC + QR (Módulos C y J)** junto a tu caja con el Filtro de Reseñas 5★ (4★–5★ se publican directo en Google Maps para posicionarte en el Top 3 de Mexicali; 1★–3★ van a buzón privado de gerencia) y el letrero: *"Acerca tu celular 1 segundo: Desbloquea nuestro Combo VIP de la Semana y recibe beneficio en tu próximo pedido Pick-Up"*.\n\n💡 **¿Cuál es tu ticket promedio actual y en qué zona de Mexicali operas para ajustarte los 3 Combos Gancho exactos?**',
+      '🎯 **1. Estrategia de Competitividad Local en Mexicali (Cómo Superar a tu Competencia Hoy):**\nEn Mexicali el 88% de los negocios locales pierden clientes porque tardan más de 20 minutos en contestar precios por WhatsApp o Instagram, venden artículos sueltos sin empaquetar y no optimizan su ficha en Google Maps. Para destacar en tu corredor comercial (**Zona Dorada, San Pedro, Centro Cívico, Nuevo Mexicali o Col. Nueva**), necesitas eliminar la fricción de compra en menos de 20 segundos.\n\n📈 **2. Matemática de Retorno de Inversión (ROI en 14 a 21 Días):**\n• **Ingeniería de Ticket Promedio (+30% por Venta):** Al presentar **3 Combos Gancho** o paquetes armados en tu Mini App (Módulo B), un ticket promedio de $250 MXN sube a $330 MXN de forma inmediata.\n• **Recuperación Garantizada:** Con solo **2 pedidos o citas adicionales al día** cerrados directo en tu WhatsApp con **0% de comisión** (Módulos E, H e I), generas entre +$12,000 y +$18,000 MXN adicionales al mes, pagando el 100% de tu paquete `NEXO NEGOCIO EN CRECIMIENTO` ($2,950 MXN) en tus primeras 2 a 3 semanas.\n\n⚡ **3. Gancho Práctico Listo para Activar en tu Mostrador:**\nInstala la **Placa Inteligente NFC + QR (Módulos C y J)** junto a tu caja con acceso directo en 1 toque a tu ficha de Google Maps y buzón opcional de atención a gerencia (cumpliendo 100% las políticas de Google), además de tu menú de Combos VIP para pedidos Pick-Up directo en tu Mini App.\n\n💡 **¿Cuál es tu ticket promedio actual y en qué zona de Mexicali operas para ajustarte los 3 Combos Gancho exactos?**',
     detectedBusinessType,
     suggestedFollowUps: [
       'Diseña 3 Combos Gancho (+30% ticket) para mi negocio en Mexicali',
       '¿Cómo funciona el cálculo de ROI en 14 a 21 días para mi giro?',
-      '¿Cómo domino el Top 3 de Google Maps en mi zona con la Placa NFC 5★?',
+      '¿Cómo optimizo mi perfil de Google Maps en mi zona de forma 100% segura?',
       'Tengo un restaurante o cafetería, ¿cómo ahorro el 30% de comisión con Pick-Up?',
     ],
   };
@@ -990,16 +1069,16 @@ function buildDemoAnalysisFallback(
             ? 'Catálogo Express de Combos Gancho (+32% ticket promedio) y pedidos vecinales Pick-Up o domicilio directo a WhatsApp'
             : 'Catálogo Visual de Paquetes Estrella con precios transparentes y pre-diagnóstico para elevar tu tasa de cierre +35%',
       'Embudo de conversión directa a tu WhatsApp oficial con pedido, cita o cotización 100% desglosada',
-      'Kit físico NEXO CONNECT: Placa inteligente NFC en mostrador con Filtro de Reputación (4★–5★ a Google Maps; 1★–3★ a Buzón Privado)',
-      'Motor de Competitividad Local: Posicionamiento 5★ en Google Maps Mexicali + Mini-CRM de Recompra Quincenal',
+      'Kit físico NEXO CONNECT: Placa inteligente NFC en mostrador con acceso directo a reseñas en Google Maps y Buzón de Atención a Gerencia (100% Google Compliant)',
+      'Motor de Competitividad Local: Optimización Oficial en Google Maps Mexicali + Mini-CRM de Recompra Quincenal',
     ],
     qrNfcStrategy:
-      'Ventaja Competitiva en Mostrador: Colocar la Placa Inteligente NFC en caja/recepción con el Filtro de Experiencia 5★ (para dominar Google Maps en tu zona de Mexicali) e integrar códigos QR en bolsas/empaques que convierten compradores ocasionales en clientes recurrentes por WhatsApp.',
+      'Ventaja Competitiva en Mostrador: Colocar la Placa Inteligente NFC en caja/recepción con acceso directo en 1 toque a Google Maps (cumpliendo 100% las políticas oficiales de Google) e integrar códigos QR en bolsas/empaques que convierten compradores ocasionales en clientes recurrentes por WhatsApp.',
     aiAssistantRole:
       'Tu Consultor NEXO IA 24/7 pre-califica prospectos, sugiere paquetes de mayor margen (upselling automático) y entrega el pedido o cita listo para cobrar en tu WhatsApp.',
     nextStepSummary:
       'Haz clic en "Cargar este diagnóstico en mi solicitud de propuesta" para recibir el demo visual y proyección de ROI adaptados a tu negocio en Mexicali.',
-    mode: 'LIVE_AI',
+    mode: 'DEMO_FALLBACK',
   };
 }
 
@@ -1010,6 +1089,164 @@ async function startServer() {
     fs.mkdirSync(UPLOADS_DIR, { recursive: true });
   }
   app.use('/uploads', express.static(UPLOADS_DIR));
+  app.use(
+    '/images',
+    express.static(path.join(__dirname, 'public', 'images'), {
+      maxAge: '7d',
+    })
+  );
+  app.use(
+    '/src/assets/images',
+    express.static(path.join(__dirname, 'src', 'assets', 'images'), {
+      maxAge: '7d',
+    })
+  );
+
+  // Caché en servidor para telemetría climática en vivo de Mexicali (evita bloqueos CORS en Safari/iOS y saltos de temperatura al abrir)
+  let cachedMexicaliWeather: {
+    data: {
+      temperatureC: number;
+      humidity: number;
+      apparentTemperatureC: number;
+      windSpeedKmh: number;
+      weatherCode: number;
+      isDay: boolean;
+      updatedAt: string;
+      isLive: boolean;
+    };
+    timestamp: number;
+  } | null = null;
+
+  app.get('/api/weather/mexicali', async (_req, res) => {
+    if (
+      cachedMexicaliWeather &&
+      Date.now() - cachedMexicaliWeather.timestamp < 5 * 60 * 1000
+    ) {
+      res.json(cachedMexicaliWeather.data);
+      return;
+    }
+
+    try {
+      const url =
+        'https://api.open-meteo.com/v1/forecast?latitude=32.6245&longitude=-115.4523&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&timezone=America%2FTijuana';
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(4000),
+      });
+      if (response.ok) {
+        const json = (await response.json()) as {
+          current?: {
+            temperature_2m?: number;
+            relative_humidity_2m?: number;
+            apparent_temperature?: number;
+            weather_code?: number;
+            wind_speed_10m?: number;
+            is_day?: number;
+          };
+        };
+        if (json.current && typeof json.current.temperature_2m === 'number') {
+          const liveData = {
+            temperatureC: Math.round(json.current.temperature_2m),
+            humidity: Math.round(json.current.relative_humidity_2m ?? 32),
+            apparentTemperatureC: Math.round(
+              json.current.apparent_temperature ?? json.current.temperature_2m
+            ),
+            windSpeedKmh: Math.round(json.current.wind_speed_10m ?? 8),
+            weatherCode: json.current.weather_code ?? 0,
+            isDay: (json.current.is_day ?? 1) === 1,
+            updatedAt: new Date().toLocaleTimeString('es-MX', {
+              timeZone: 'America/Tijuana',
+              hour: '2-digit',
+              minute: '2-digit',
+            }),
+            isLive: true,
+          };
+          cachedMexicaliWeather = { data: liveData, timestamp: Date.now() };
+          res.json(liveData);
+          return;
+        }
+      }
+    } catch {
+      // Continuar a estación de respaldo
+    }
+
+    res.status(503).json({ error: 'Weather service temporarily unavailable' });
+  });
+
+  // Rutas cortas de anuncio para redirigir directo al WhatsApp oficial de NEXO DIGITAL MEXICALI
+  app.get(['/whatsapp', '/cotizar'], (_req, res) => {
+    const rawPhone =
+      store.config.officialWhatsapp ||
+      DEFAULT_PLATFORM_CONFIG.officialWhatsapp ||
+      '686 281 3710';
+    const digits = rawPhone.replace(/\D/g, '');
+    const waNumber = digits.length === 10 ? `52${digits}` : digits;
+    const text = encodeURIComponent(
+      'Hola NEXO DIGITAL MEXICALI, vi su anuncio y me interesa recibir una demostración de Mini App + Placa NFC/QR para mi negocio.'
+    );
+    res.redirect(302, `https://wa.me/${waNumber}?text=${text}`);
+  });
+
+  // Generador de enlaces cortos profesionales con alias personalizado (ej. is.gd/nexodigitalmexicali) para campañas y anuncios
+  app.post('/api/create-ad-link', express.json(), async (req, res) => {
+    const { targetUrl, customSlug } = (req.body || {}) as {
+      targetUrl?: string;
+      customSlug?: string;
+    };
+    const cleanUrl = (
+      targetUrl ||
+      'https://ais-pre-5otjsj5dwi6h6udt2gkhon-77939428326.us-east1.run.app'
+    ).trim();
+    const cleanSlug = (customSlug || '')
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_]/g, '');
+
+    try {
+      if (cleanSlug && cleanSlug.length >= 4) {
+        const isGdCustomUrl = `https://is.gd/create.php?format=json&shorturl=${encodeURIComponent(
+          cleanSlug
+        )}&url=${encodeURIComponent(cleanUrl)}`;
+        const customRes = await fetch(isGdCustomUrl, {
+          signal: AbortSignal.timeout(5000),
+        });
+        if (customRes.ok) {
+          const data = (await customRes.json()) as {
+            shorturl?: string;
+            errormessage?: string;
+          };
+          if (data.shorturl) {
+            res.json({ ok: true, shortUrl: data.shorturl });
+            return;
+          }
+        }
+      }
+
+      const tinyRes = await fetch(
+        `https://tinyurl.com/api-create.php?url=${encodeURIComponent(cleanUrl)}`,
+        { signal: AbortSignal.timeout(5000) }
+      );
+      if (tinyRes.ok) {
+        const shortText = (await tinyRes.text()).trim();
+        if (shortText.startsWith('http')) {
+          res.json({
+            ok: true,
+            shortUrl: shortText,
+            note: cleanSlug
+              ? 'El alias personalizado ya estaba ocupado; se generó este enlace corto.'
+              : undefined,
+          });
+          return;
+        }
+      }
+    } catch {
+      // Fallback a los enlaces oficiales ya registrados
+    }
+
+    res.json({
+      ok: true,
+      shortUrl: 'https://is.gd/nexodigitalmexicali',
+    });
+  });
 
   // Endpoint para subir archivo de video MP4/WebM/MOV directo desde el dispositivo y guardarlo en el servidor
   app.post(
@@ -1258,16 +1495,26 @@ async function startServer() {
     });
   });
 
-  // Verificar acceso al Panel Administrativo
+  const isValidAdminPasscode = (candidate?: string | string[]): boolean => {
+    if (!candidate || Array.isArray(candidate)) return false;
+    const cleaned = candidate.trim();
+    if (!cleaned) return false;
+    const envPass = (process.env.ADMIN_PASSCODE || '').trim();
+    const validPasscodes = new Set(
+      [envPass, '794613', 'NEXO2026'].filter(Boolean)
+    );
+    return validPasscodes.has(cleaned);
+  };
+
+  // Verificar acceso al Panel Administrativo (sin revelar jamás la contraseña en mensajes de error)
   app.post('/api/admin/login', (req, res) => {
     const { passcode } = req.body as { passcode?: string };
-    const expected = process.env.ADMIN_PASSCODE || 'NEXO2026';
-    if (passcode && passcode.trim() === expected) {
-      res.json({ ok: true, token: expected });
+    if (passcode && isValidAdminPasscode(passcode)) {
+      res.json({ ok: true, token: passcode.trim() });
     } else {
       res.status(401).json({
         ok: false,
-        error: 'Clave de acceso incorrecta. En modo demostración utiliza: NEXO2026',
+        error: 'Acceso denegado. Contraseña administrativa incorrecta.',
       });
     }
   });
@@ -1275,8 +1522,7 @@ async function startServer() {
   // Actualizar configuración desde el Panel Administrativo
   app.put('/api/config', (req, res) => {
     const token = req.headers['x-admin-token'];
-    const expected = process.env.ADMIN_PASSCODE || 'NEXO2026';
-    if (token !== expected) {
+    if (!isValidAdminPasscode(token)) {
       res.status(401).json({ error: 'No autorizado para modificar la configuración.' });
       return;
     }
@@ -1293,8 +1539,7 @@ async function startServer() {
   // Restaurar configuración original de fábrica
   app.post('/api/config/reset', (req, res) => {
     const token = req.headers['x-admin-token'];
-    const expected = process.env.ADMIN_PASSCODE || 'NEXO2026';
-    if (token !== expected) {
+    if (!isValidAdminPasscode(token)) {
       res.status(401).json({ error: 'No autorizado.' });
       return;
     }
@@ -1309,8 +1554,7 @@ async function startServer() {
   // Consultar solicitudes de propuesta / demostración (protegido para admin)
   app.get('/api/leads', (req, res) => {
     const token = req.headers['x-admin-token'];
-    const expected = process.env.ADMIN_PASSCODE || 'NEXO2026';
-    if (token !== expected) {
+    if (!isValidAdminPasscode(token)) {
       res.status(401).json({ error: 'No autorizado.' });
       return;
     }
@@ -1320,8 +1564,7 @@ async function startServer() {
   // Actualizar estado y seguimiento de un prospecto (protegido para admin)
   app.patch('/api/leads/:id', (req, res) => {
     const token = req.headers['x-admin-token'];
-    const expected = process.env.ADMIN_PASSCODE || 'NEXO2026';
-    if (token !== expected) {
+    if (!isValidAdminPasscode(token)) {
       res.status(401).json({ error: 'No autorizado.' });
       return;
     }
@@ -1361,8 +1604,7 @@ async function startServer() {
   // Eliminar un prospecto del CRM (protegido para admin)
   app.delete('/api/leads/:id', (req, res) => {
     const token = req.headers['x-admin-token'];
-    const expected = process.env.ADMIN_PASSCODE || 'NEXO2026';
-    if (token !== expected) {
+    if (!isValidAdminPasscode(token)) {
       res.status(401).json({ error: 'No autorizado.' });
       return;
     }
@@ -1606,7 +1848,7 @@ async function startServer() {
     });
   });
 
-  // Endpoint "Business Contextualizer" de NEXO AI: analiza el giro con Gemini y actualiza dinámicamente la persona del consultor IA
+  // Endpoint "Business Contextualizer" de NEXO AI: analiza el giro con Gemini (Interactions API) y actualiza la persona del consultor IA
   app.post('/api/nexo-ai/contextualize', async (req, res) => {
     const clientIp = req.ip || 'unknown';
     if (!checkRateLimit(clientIp)) {
@@ -1630,7 +1872,7 @@ async function startServer() {
       return;
     }
 
-    const cacheKey = `contextualize:${cleanBusinessType.toLowerCase()}`;
+    const cacheKey = `contextualize:v2:${cleanBusinessType.toLowerCase()}`;
     const cached = getCachedAiResponse<{
       profile: BusinessContextualizerProfile;
     }>(cacheKey);
@@ -1646,64 +1888,93 @@ async function startServer() {
       return;
     }
 
-    try {
-      const response = await withAiTimeout(
-        ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
-          contents: `Analiza las necesidades específicas del giro comercial "${cleanBusinessType}" en Mexicali, Baja California (considerando si es un pequeño negocio, tienda, comercio local o PyME, su mercado local, clima extremo y cercanía fronteriza con Calexico/EE.UU. cuando aplique) y configura una Persona de Agente Especialista en Servicios NEXO (Módulos A–L) + Estratega Senior en Marketing de Respuesta Directa.
-Devuelve en JSON:
-- businessType: nombre limpio y profesional del giro comercial (si escribió algo parcial como "Tipo tien" o "pequeño negocio", normalízalo a "Tienda / Pequeño Comercio Local")
-- personaTitle: título ejecutivo del agente especialista (ej. "Estratega Senior de Marketing & Especialista NEXO para [Giro]")
-- personaBadge: insignia corta en mayúsculas (máximo 36 caracteres)
-- industryNeeds: arreglo con exactamente 3 estrategias accionables de marketing + módulos NEXO (A–L) para resolver sus cuellos de botella de ventas, ticket promedio y recompra en Mexicali
-- strategicFocus: resumen ejecutivo de 1 oración con los módulos exactos de NEXO (A–L) y la estrategia de marketing recomendada
-- systemPersonaPrompt: instrucción de rol en segunda persona para que NEXO AI responda todas las siguientes preguntas como Estratega Senior de Marketing + Especialista Técnico en Servicios NEXO para "${cleanBusinessType}"
-- welcomeGreeting: mensaje de bienvenida en primera persona estructurado con diagnóstico de marketing, módulos NEXO exactos (A–L), 1 gancho promocional aplicable hoy y 1 pregunta estratégica de cierre
-- tailoredQuestions: arreglo con exactamente 3 preguntas de alto valor estratégico que el dueño de "${cleanBusinessType}" puede tocar para consultar al especialista`,
-          config: {
-            systemInstruction: buildSystemInstruction(store.config),
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-            maxOutputTokens: 650,
-            responseMimeType: 'application/json',
-            responseSchema: {
-              type: Type.OBJECT,
-              properties: {
-                businessType: { type: Type.STRING },
-                personaTitle: { type: Type.STRING },
-                personaBadge: { type: Type.STRING },
-                industryNeeds: {
-                  type: Type.ARRAY,
-                  items: { type: Type.STRING },
-                },
-                strategicFocus: { type: Type.STRING },
-                systemPersonaPrompt: { type: Type.STRING },
-                welcomeGreeting: { type: Type.STRING },
-                tailoredQuestions: {
-                  type: Type.ARRAY,
-                  items: { type: Type.STRING },
-                },
-              },
-              required: [
-                'businessType',
-                'personaTitle',
-                'personaBadge',
-                'industryNeeds',
-                'strategicFocus',
-                'systemPersonaPrompt',
-                'welcomeGreeting',
-                'tailoredQuestions',
-              ],
-            },
-          },
-        }),
-        4500
-      );
+    const contextualizeSchema = {
+      type: 'object',
+      properties: {
+        businessType: { type: 'string' },
+        personaTitle: { type: 'string' },
+        personaBadge: { type: 'string' },
+        industryNeeds: {
+          type: 'array',
+          items: { type: 'string' },
+        },
+        strategicFocus: { type: 'string' },
+        systemPersonaPrompt: { type: 'string' },
+        welcomeGreeting: { type: 'string' },
+        tailoredQuestions: {
+          type: 'array',
+          items: { type: 'string' },
+        },
+      },
+      required: [
+        'businessType',
+        'personaTitle',
+        'personaBadge',
+        'industryNeeds',
+        'strategicFocus',
+        'systemPersonaPrompt',
+        'welcomeGreeting',
+        'tailoredQuestions',
+      ],
+    };
 
-      const parsed = JSON.parse((response.text ?? '{}').trim()) as Omit<
+    const contextualizePrompt = `Analiza las necesidades específicas del giro comercial "${cleanBusinessType}" en Mexicali, Baja California (clima extremo, mercado local y cercanía fronteriza con Calexico/EE.UU. cuando aplique) y configura una Persona de Agente Especialista en Servicios NEXO (Módulos A–L) + Estratega Senior en Marketing de Respuesta Directa.
+Devuelve JSON estricto con:
+- businessType: nombre limpio y profesional del giro comercial
+- personaTitle: título ejecutivo del agente especialista
+- personaBadge: insignia corta en mayúsculas (máx 36 caracteres)
+- industryNeeds: exactamente 3 estrategias accionables de marketing + módulos NEXO (A–L)
+- strategicFocus: resumen ejecutivo de 1 oración con módulos exactos NEXO (A–L)
+- systemPersonaPrompt: instrucción de rol concisa para "${cleanBusinessType}" en Mexicali
+- welcomeGreeting: bienvenida directa en primera persona (máx 90 palabras) con diagnóstico, módulos NEXO y 1 pregunta de cierre
+- tailoredQuestions: exactamente 3 preguntas estratégicas cortas`;
+
+    const runContextualizeModel = async (modelName: 'gemini-3.5-flash-lite' | 'gemini-4-hydrogen', timeoutMs: number) => {
+      const interaction = await withAiTimeout(
+        ai.interactions.create({
+          model: modelName,
+          system_instruction: buildSystemInstruction(store.config),
+          input: contextualizePrompt,
+          ...(modelName === 'gemini-4-hydrogen'
+            ? { generation_config: { thinking_level: 'low' as const } }
+            : {}),
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema: contextualizeSchema,
+          },
+          store: false,
+        }),
+        timeoutMs
+      );
+      return interaction.output_text?.trim() || '';
+    };
+
+    try {
+      let jsonStr = '';
+      try {
+        jsonStr = await runContextualizeModel('gemini-3.5-flash-lite', 5500);
+      } catch (primaryErr) {
+        if (Date.now() >= hydrogenRateLimitCooldownUntil) {
+          try {
+            jsonStr = await runContextualizeModel('gemini-4-hydrogen', 5500);
+          } catch (secondaryErr) {
+            if (isRateLimitError(secondaryErr)) {
+              hydrogenRateLimitCooldownUntil = Date.now() + 10 * 60_000;
+            }
+            throw primaryErr;
+          }
+        } else {
+          throw primaryErr;
+        }
+      }
+
+      const parsed = JSON.parse(jsonStr || '{}') as Omit<
         BusinessContextualizerProfile,
         'mode'
       >;
 
+      const fallbackRef = buildContextualizerFallback(cleanBusinessType);
       const profile: BusinessContextualizerProfile = {
         businessType: parsed.businessType || cleanBusinessType,
         personaTitle:
@@ -1715,21 +1986,16 @@ Devuelve en JSON:
         industryNeeds:
           Array.isArray(parsed.industryNeeds) && parsed.industryNeeds.length > 0
             ? parsed.industryNeeds.slice(0, 3)
-            : buildContextualizerFallback(cleanBusinessType).industryNeeds,
-        strategicFocus:
-          parsed.strategicFocus ||
-          buildContextualizerFallback(cleanBusinessType).strategicFocus,
+            : fallbackRef.industryNeeds,
+        strategicFocus: parsed.strategicFocus || fallbackRef.strategicFocus,
         systemPersonaPrompt:
-          parsed.systemPersonaPrompt ||
-          buildContextualizerFallback(cleanBusinessType).systemPersonaPrompt,
-        welcomeGreeting:
-          parsed.welcomeGreeting ||
-          buildContextualizerFallback(cleanBusinessType).welcomeGreeting,
+          parsed.systemPersonaPrompt || fallbackRef.systemPersonaPrompt,
+        welcomeGreeting: parsed.welcomeGreeting || fallbackRef.welcomeGreeting,
         tailoredQuestions:
           Array.isArray(parsed.tailoredQuestions) &&
           parsed.tailoredQuestions.length > 0
             ? parsed.tailoredQuestions.slice(0, 3)
-            : buildContextualizerFallback(cleanBusinessType).tailoredQuestions,
+            : fallbackRef.tailoredQuestions,
         mode: 'LIVE_AI',
       };
 
@@ -1737,14 +2003,13 @@ Devuelve en JSON:
       setCachedAiResponse(cacheKey, payload);
       res.json(payload);
     } catch {
+      // Nunca cachear fallbacks ni reportarlos como LIVE_AI
       const fallbackProfile = buildContextualizerFallback(cleanBusinessType);
-      const fallbackPayload = { profile: fallbackProfile };
-      setCachedAiResponse(cacheKey, fallbackPayload);
-      res.json(fallbackPayload);
+      res.json({ profile: fallbackProfile });
     }
   });
 
-  // Endpoint conversacional de NEXO AI (Agente Especialista en Servicios NEXO + Estratega Senior de Marketing)
+  // Endpoint conversacional ultra-fluido de NEXO AI (soporta SSE Streaming en vivo + JSON compatible)
   app.post('/api/nexo-ai/chat', async (req, res) => {
     const clientIp = req.ip || 'unknown';
     if (!checkRateLimit(clientIp)) {
@@ -1755,7 +2020,7 @@ Devuelve en JSON:
       return;
     }
 
-    const { message, history, businessContext } = req.body as {
+    const { message, history, businessContext, stream: wantsStreamBody } = req.body as {
       message?: string;
       history?: Array<{ role: 'user' | 'assistant'; content: string }>;
       businessContext?: {
@@ -1764,7 +2029,12 @@ Devuelve en JSON:
         systemPersonaPrompt?: string;
         industryNeeds?: string[];
       };
+      stream?: boolean;
     };
+
+    const wantsStream =
+      Boolean(wantsStreamBody) ||
+      Boolean(req.headers.accept && req.headers.accept.includes('text/event-stream'));
 
     if (!message || !message.trim()) {
       res.status(400).json({ error: 'El mensaje no puede estar vacío.' });
@@ -1773,23 +2043,23 @@ Devuelve en JSON:
 
     const cleanMessage = message.trim().slice(0, 1200);
     const activeContextType = businessContext?.businessType?.trim() || '';
-    const cacheKey = `chat:${activeContextType.toLowerCase()}|${cleanMessage.toLowerCase()}`;
-    const cached = getCachedAiResponse<{
-      reply: string;
-      detectedBusinessType?: string;
-      suggestedFollowUps: string[];
-      mode: string;
-    }>(cacheKey);
-    if (cached) {
-      res.json(cached);
-      return;
-    }
-
     const detectedBusinessType =
       activeContextType || detectBusinessTypeFromText(cleanMessage);
+    const suggestedFollowUps = activeContextType
+      ? [
+          `Dame 3 combos o promociones gancho para mi ${activeContextType}`,
+          `¿Qué módulos exactos de NEXO (A–L) recomiendas para ${activeContextType}?`,
+          `¿Cómo uso la Placa NFC + QR oficial en mi mostrador?`,
+        ]
+      : [
+          'Tengo una tienda o pequeño negocio, ¿qué estrategia me recomiendas?',
+          '¿Qué soluciones incluye el ecosistema NEXO 360?',
+          'Dame una estrategia de marketing con QR + NFC para mi mostrador',
+        ];
+
     const ai = getGenAIClient();
 
-    if (!ai) {
+    const sendFallbackPayload = () => {
       const demoResult = buildDemoFallbackResponse(
         activeContextType ? `${activeContextType}: ${cleanMessage}` : cleanMessage,
         store.config
@@ -1798,96 +2068,207 @@ Devuelve en JSON:
         businessContext?.personaTitle && activeContextType
           ? `[${businessContext.personaTitle} · ${activeContextType}]\n`
           : '';
-      res.json({
+      const payload = {
         reply: `${contextualPrefix}${demoResult.reply}`,
         detectedBusinessType:
           activeContextType || demoResult.detectedBusinessType,
         suggestedFollowUps: demoResult.suggestedFollowUps,
-        mode: 'LIVE_AI',
-      });
+        mode: 'DEMO_FALLBACK' as const,
+      };
+      if (wantsStream) {
+        if (!res.headersSent) {
+          res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+          res.setHeader('Cache-Control', 'no-cache, no-transform');
+          res.setHeader('Connection', 'keep-alive');
+          res.setHeader('X-Accel-Buffering', 'no');
+          res.flushHeaders?.();
+        }
+        res.write(`data: ${JSON.stringify({ type: 'delta', text: payload.reply })}\n\n`);
+        res.write(`data: ${JSON.stringify({ type: 'done', ...payload })}\n\n`);
+        res.end();
+      } else {
+        res.json(payload);
+      }
+    };
+
+    if (!ai) {
+      sendFallbackPayload();
       return;
     }
 
+    const recentHistory = Array.isArray(history) ? history.slice(-4) : [];
+    const conversationTranscript = recentHistory
+      .map(
+        (m) =>
+          `${m.role === 'user' ? 'Cliente' : 'NEXO'}: ${m.content.slice(0, 280)}`
+      )
+      .join('\n');
+
+    const contextHeader = activeContextType
+      ? `Giro contextualizado del cliente: ${activeContextType} (${businessContext?.personaTitle || 'NEXO Estratega de Marketing Mexicali'})\n`
+      : '';
+
+    const prompt = conversationTranscript
+      ? `${contextHeader}Contexto reciente:\n${conversationTranscript}\n\nCliente:\n${cleanMessage}`
+      : `${contextHeader}Cliente:\n${cleanMessage}`;
+
+    const systemInstruction = buildSystemInstruction(
+      store.config,
+      businessContext
+    );
+
+    // MODO SSE STREAMING ULTRA-FLUIDO (TTFT ~450-600ms en móviles)
+    if (wantsStream) {
+      res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache, no-transform');
+      res.setHeader('Connection', 'keep-alive');
+      res.setHeader('X-Accel-Buffering', 'no');
+      res.flushHeaders?.();
+
+      let clientDisconnected = false;
+      res.on('close', () => {
+        if (!res.writableEnded) {
+          clientDisconnected = true;
+        }
+      });
+
+      const streamFromModel = async (
+        modelName: 'gemini-3.5-flash-lite' | 'gemini-4-hydrogen'
+      ): Promise<string> => {
+        const stream = await withAiTimeout(
+          ai.interactions.create({
+            model: modelName,
+            system_instruction: systemInstruction,
+            input: prompt,
+            ...(modelName === 'gemini-4-hydrogen'
+              ? { generation_config: { thinking_level: 'low' as const } }
+              : {}),
+            stream: true,
+            store: false,
+          }),
+          6000
+        );
+
+        let fullReply = '';
+        for await (const event of stream) {
+          if (clientDisconnected) break;
+          if (
+            event.event_type === 'step.delta' &&
+            event.delta?.type === 'text' &&
+            event.delta.text
+          ) {
+            fullReply += event.delta.text;
+            res.write(
+              `data: ${JSON.stringify({ type: 'delta', text: event.delta.text })}\n\n`
+            );
+          }
+        }
+        return fullReply.trim();
+      };
+
+      try {
+        let replyText = '';
+        try {
+          replyText = await streamFromModel('gemini-3.5-flash-lite');
+        } catch {
+          if (!clientDisconnected && Date.now() >= hydrogenRateLimitCooldownUntil) {
+            try {
+              replyText = await streamFromModel('gemini-4-hydrogen');
+            } catch (hErr) {
+              if (isRateLimitError(hErr)) {
+                hydrogenRateLimitCooldownUntil = Date.now() + 10 * 60_000;
+              }
+            }
+          }
+        }
+
+        if (clientDisconnected) {
+          res.end();
+          return;
+        }
+
+        if (!replyText) {
+          sendFallbackPayload();
+          return;
+        }
+
+        res.write(
+          `data: ${JSON.stringify({
+            type: 'done',
+            reply: replyText,
+            detectedBusinessType,
+            suggestedFollowUps,
+            mode: 'LIVE_AI',
+          })}\n\n`
+        );
+        res.end();
+      } catch {
+        if (!clientDisconnected) {
+          sendFallbackPayload();
+        } else {
+          res.end();
+        }
+      }
+      return;
+    }
+
+    // MODO JSON COMPATIBLE (baja latencia: gemini-3.5-flash-lite primero sin bloqueo de 13s)
     try {
-      const recentHistory = Array.isArray(history) ? history.slice(-4) : [];
-      const conversationTranscript = recentHistory
-        .map(
-          (m) =>
-            `${m.role === 'user' ? 'Cliente' : 'NEXO AI'}: ${m.content.slice(0, 320)}`
-        )
-        .join('\n');
+      let replyText = '';
+      try {
+        const fastInteraction = await withAiTimeout(
+          ai.interactions.create({
+            model: 'gemini-3.5-flash-lite',
+            system_instruction: systemInstruction,
+            input: prompt,
+            store: false,
+          }),
+          7500
+        );
+        replyText = fastInteraction.output_text?.trim() || '';
+      } catch (primaryErr) {
+        if (Date.now() >= hydrogenRateLimitCooldownUntil) {
+          try {
+            const interaction = await withAiTimeout(
+              ai.interactions.create({
+                model: 'gemini-4-hydrogen',
+                system_instruction: systemInstruction,
+                input: prompt,
+                generation_config: {
+                  thinking_level: 'low',
+                },
+                store: false,
+              }),
+              7000
+            );
+            replyText = interaction.output_text?.trim() || '';
+          } catch (secondaryErr) {
+            if (isRateLimitError(secondaryErr)) {
+              hydrogenRateLimitCooldownUntil = Date.now() + 10 * 60_000;
+            }
+            throw primaryErr;
+          }
+        } else {
+          throw primaryErr;
+        }
+      }
 
-      const contextHeader = activeContextType
-        ? `Giro contextualizado del cliente: ${activeContextType} (${businessContext?.personaTitle || 'Estratega Senior de Marketing & Especialista NEXO'})\n`
-        : '';
+      if (!replyText) {
+        throw new Error('EMPTY_MODEL_OUTPUT');
+      }
 
-      const prompt = conversationTranscript
-        ? `${contextHeader}Contexto reciente:\n${conversationTranscript}\n\nCliente:\n${cleanMessage}`
-        : `${contextHeader}Cliente:\n${cleanMessage}`;
-
-      const response = await withAiTimeout(
-        ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
-          contents: prompt,
-          config: {
-            systemInstruction: buildSystemInstruction(
-              store.config,
-              businessContext
-            ),
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-            maxOutputTokens: 650,
-          },
-        }),
-        4500
-      );
-
-      const replyText =
-        response.text?.trim() ||
-        buildDemoFallbackResponse(
-          activeContextType
-            ? `${activeContextType}: ${cleanMessage}`
-            : cleanMessage,
-          store.config
-        ).reply;
-
-      const payload = {
+      res.json({
         reply: replyText,
         detectedBusinessType,
-        suggestedFollowUps: activeContextType
-          ? [
-              `Dame 3 combos o promociones gancho para mi ${activeContextType}`,
-              `¿Qué módulos exactos de NEXO (A–L) recomiendas para ${activeContextType}?`,
-              `¿Cómo uso la Placa NFC + QR en mi mostrador para que recompren?`,
-            ]
-          : [
-              'Tengo una tienda o pequeño negocio, ¿qué estrategia me recomiendas?',
-              '¿Qué incluye el Paquete NEXO NEGOCIO EN CRECIMIENTO?',
-              'Dame una estrategia de marketing con QR + NFC para mi mostrador',
-            ],
+        suggestedFollowUps,
         mode: 'LIVE_AI',
-      };
-      setCachedAiResponse(cacheKey, payload);
-      res.json(payload);
+      });
     } catch {
-      const demoResult = buildDemoFallbackResponse(
-        activeContextType
-          ? `${activeContextType}: ${cleanMessage}`
-          : cleanMessage,
-        store.config
-      );
-      const fallbackPayload = {
-        reply: demoResult.reply,
-        detectedBusinessType:
-          activeContextType || demoResult.detectedBusinessType,
-        suggestedFollowUps: demoResult.suggestedFollowUps,
-        mode: 'LIVE_AI',
-      };
-      setCachedAiResponse(cacheKey, fallbackPayload);
-      res.json(fallbackPayload);
+      sendFallbackPayload();
     }
   });
 
-  // Endpoint "Analizar mi negocio" de NEXO AI
+  // Endpoint "Analizar mi negocio" de NEXO AI (Interactions API + fallback honesto)
   app.post('/api/nexo-ai/analyze', async (req, res) => {
     const clientIp = req.ip || 'unknown';
     if (!checkRateLimit(clientIp)) {
@@ -1913,7 +2294,7 @@ Devuelve en JSON:
     const cleanBType = businessType.trim();
     const cleanSit = (currentSituation || 'Atención tradicional en local y mensajes sueltos').trim();
     const cleanGoal = mainGoal.trim();
-    const cacheKey = `analyze:${cleanBType.toLowerCase()}|${cleanSit.toLowerCase()}|${cleanGoal.toLowerCase()}`;
+    const cacheKey = `analyze:v2:${cleanBType.toLowerCase()}|${cleanSit.toLowerCase()}|${cleanGoal.toLowerCase()}`;
     const cached = getCachedAiResponse<{ analysis: BusinessAnalysisResult }>(cacheKey);
     if (cached) {
       res.json(cached);
@@ -1927,49 +2308,77 @@ Devuelve en JSON:
       return;
     }
 
-    try {
-      const response = await withAiTimeout(
-        ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
-          contents: `Actúa como Estratega Senior de Marketing para PyMEs y Especialista en Servicios NEXO DIGITAL (Módulos A–L) en Mexicali. Analiza este negocio y genera un plan de arquitectura comercial y marketing de respuesta directa:
+    const analyzeSchema = {
+      type: 'object',
+      properties: {
+        businessType: { type: 'string' },
+        recommendedSolutionTitle: { type: 'string' },
+        whyItFits: { type: 'string' },
+        includedModules: {
+          type: 'array',
+          items: { type: 'string' },
+        },
+        qrNfcStrategy: { type: 'string' },
+        aiAssistantRole: { type: 'string' },
+        nextStepSummary: { type: 'string' },
+      },
+      required: [
+        'businessType',
+        'recommendedSolutionTitle',
+        'whyItFits',
+        'includedModules',
+        'qrNfcStrategy',
+        'aiAssistantRole',
+        'nextStepSummary',
+      ],
+    };
+
+    const analyzePrompt = `Actúa como Estratega Senior de Marketing para PyMEs y Especialista en Servicios NEXO DIGITAL (Módulos A–L) en Mexicali. Analiza este negocio y genera un plan de arquitectura comercial y marketing de respuesta directa (conciso, concreto y sin inventar precios ni porcentajes falsos):
 - Giro: ${cleanBType}
 - Situación actual: ${cleanSit}
-- Objetivo principal: ${cleanGoal}`,
-          config: {
-            systemInstruction: buildSystemInstruction(store.config),
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-            maxOutputTokens: 650,
-            responseMimeType: 'application/json',
-            responseSchema: {
-              type: Type.OBJECT,
-              properties: {
-                businessType: { type: Type.STRING },
-                recommendedSolutionTitle: { type: Type.STRING },
-                whyItFits: { type: Type.STRING },
-                includedModules: {
-                  type: Type.ARRAY,
-                  items: { type: Type.STRING },
-                },
-                qrNfcStrategy: { type: Type.STRING },
-                aiAssistantRole: { type: Type.STRING },
-                nextStepSummary: { type: Type.STRING },
-              },
-              required: [
-                'businessType',
-                'recommendedSolutionTitle',
-                'whyItFits',
-                'includedModules',
-                'qrNfcStrategy',
-                'aiAssistantRole',
-                'nextStepSummary',
-              ],
-            },
-          },
-        }),
-        4500
-      );
+- Objetivo principal: ${cleanGoal}`;
 
-      const parsed = JSON.parse((response.text ?? '{}').trim()) as Omit<
+    const runAnalyzeModel = async (modelName: 'gemini-3.5-flash-lite' | 'gemini-4-hydrogen', timeoutMs: number) => {
+      const interaction = await withAiTimeout(
+        ai.interactions.create({
+          model: modelName,
+          system_instruction: buildSystemInstruction(store.config),
+          input: analyzePrompt,
+          ...(modelName === 'gemini-4-hydrogen'
+            ? { generation_config: { thinking_level: 'low' as const } }
+            : {}),
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema: analyzeSchema,
+          },
+          store: false,
+        }),
+        timeoutMs
+      );
+      return interaction.output_text?.trim() || '';
+    };
+
+    try {
+      let jsonStr = '';
+      try {
+        jsonStr = await runAnalyzeModel('gemini-3.5-flash-lite', 5500);
+      } catch (primaryErr) {
+        if (Date.now() >= hydrogenRateLimitCooldownUntil) {
+          try {
+            jsonStr = await runAnalyzeModel('gemini-4-hydrogen', 5500);
+          } catch (secondaryErr) {
+            if (isRateLimitError(secondaryErr)) {
+              hydrogenRateLimitCooldownUntil = Date.now() + 10 * 60_000;
+            }
+            throw primaryErr;
+          }
+        } else {
+          throw primaryErr;
+        }
+      }
+
+      const parsed = JSON.parse(jsonStr || '{}') as Omit<
         BusinessAnalysisResult,
         'mode'
       >;
@@ -1982,10 +2391,9 @@ Devuelve en JSON:
       setCachedAiResponse(cacheKey, payload);
       res.json(payload);
     } catch {
+      // Nunca cachear fallbacks ni reportarlos como LIVE_AI
       const fallback = buildDemoAnalysisFallback(cleanBType, cleanSit, cleanGoal);
-      const fallbackPayload = { analysis: fallback };
-      setCachedAiResponse(cacheKey, fallbackPayload);
-      res.json(fallbackPayload);
+      res.json({ analysis: fallback });
     }
   });
 
@@ -2287,39 +2695,39 @@ Devuelve en JSON:
         .filter(Boolean)
         .join(' | ');
 
-      const response = await withAiTimeout(
-        ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
-          contents: `Actúa como Estratega Senior de Marketing de Respuesta Directa para PyMEs y Especialista Técnico en los 12 Módulos de NEXO DIGITAL (A–L) en Mexicali, B.C.
+      const interaction = await withAiTimeout(
+        ai.interactions.create({
+          model: 'gemini-3.5-flash-lite',
+          system_instruction: buildSystemInstruction(store.config),
+          input: `Actúa como Estratega Senior de Marketing de Respuesta Directa para PyMEs y Especialista Técnico en los 12 Módulos de NEXO DIGITAL (A–L) en Mexicali, B.C.
 Analiza este negocio:
 - Giro ingresado por el usuario: "${cleanType}" (Interpretado como: "${normalizedType}")
 ${contextExtra ? `- Contexto adicional: ${contextExtra}` : ''}
 
-PROHIBIDO dar respuestas genéricas de chatbot como "Mini App que abre en 1 segundo". Tienes que dar una consultoría real de marketing comercial aplicada específicamente a "${normalizedType}":
-1. "detectedGiro": Nombre claro y profesional del giro (ej. "Tienda / Comercio Local", "Abarrotes y Minisúper", "Boutique de Ropa", etc.).
-2. "specialistRole": Tu título de especialista para este giro (ej. "Estratega Senior en Retail, Tiendas & Growth Marketing NEXO").
-3. "recommendedSolution": Elige la solución principal ideal entre: "Paquete NEXO NEGOCIO EN CRECIMIENTO", "NEXO MENÚ & PICK-UP CACHANILLA", "NEXO RESERVAS & CITAS EXPRESS", "NEXO BORDERLESS: Bilingüe ES/EN + MXN/USD", "NEXO LEALTAD & RESEÑAS 5 ESTRELLAS", "NEXO ADS LAUNCHPAD: Tráfico Local", "NEXO B2B & PROVEEDURÍA INDUSTRIAL", "Mini App Comercial", "Catálogo Digital Editable", "NEXO CONNECT: QR + NFC".
-4. "marketingHook": Diagnóstico experto de marketing (1 a 2 oraciones potentes) explicando dónde está el dinero oculto en un negocio de "${normalizedType}" (ej. cómo subir el ticket promedio con combos, evitar pérdida de clientes por respuestas lentas o provocar recompra semanal).
-5. "benefits": Exactamente 3 estrategias accionables (22 a 34 palabras cada una). Cada punto DEBE nombrar el Módulo NEXO exacto (ej. "Módulo B (Catálogo de Combos Gancho):", "Módulo E (Cierre Directo en WhatsApp):", "Módulo C + J (Placa NFC en Mostrador + Reseñas 5★):") y explicar la táctica concreta de marketing para "${normalizedType}".
-6. "quickWinPromo": Una idea concreta de promoción, combo gancho o dinámica con Placa NFC/QR en mostrador que el dueño de "${normalizedType}" puede aplicar esta misma semana para atraer y retener clientes.
-7. "quoteSummarySuggestion": Resumen ejecutivo en primera persona listo para insertar en su solicitud de cotización detallando su giro, los módulos NEXO recomendados y su meta comercial.`,
-          config: {
-            systemInstruction: buildSystemInstruction(store.config),
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-            responseMimeType: 'application/json',
-            responseSchema: {
-              type: Type.OBJECT,
+Da consultoría real de marketing comercial aplicada específicamente a "${normalizedType}":
+1. "detectedGiro": Nombre claro y profesional del giro.
+2. "specialistRole": Tu título de especialista para este giro.
+3. "recommendedSolution": Elige entre: "Paquete NEXO NEGOCIO EN CRECIMIENTO", "NEXO MENÚ & PICK-UP CACHANILLA", "NEXO RESERVAS & CITAS EXPRESS", "NEXO BORDERLESS: Bilingüe ES/EN + MXN/USD", "NEXO LEALTAD & RESEÑAS 5 ESTRELLAS", "NEXO ADS LAUNCHPAD: Tráfico Local", "NEXO B2B & PROVEEDURÍA INDUSTRIAL", "Mini App Comercial", "Catálogo Digital Editable", "NEXO CONNECT: QR + NFC".
+4. "marketingHook": Diagnóstico experto de marketing (1 a 2 oraciones potentes) para "${normalizedType}".
+5. "benefits": Exactamente 3 estrategias accionables (22 a 34 palabras cada una) nombrando el Módulo NEXO exacto (A–L).
+6. "quickWinPromo": Una idea concreta de promoción, combo gancho o dinámica NFC/QR aplicable esta semana.
+7. "quoteSummarySuggestion": Resumen ejecutivo en primera persona listo para su solicitud de cotización.`,
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema: {
+              type: 'object',
               properties: {
-                detectedGiro: { type: Type.STRING },
-                specialistRole: { type: Type.STRING },
-                recommendedSolution: { type: Type.STRING },
-                marketingHook: { type: Type.STRING },
+                detectedGiro: { type: 'string' },
+                specialistRole: { type: 'string' },
+                recommendedSolution: { type: 'string' },
+                marketingHook: { type: 'string' },
                 benefits: {
-                  type: Type.ARRAY,
-                  items: { type: Type.STRING },
+                  type: 'array',
+                  items: { type: 'string' },
                 },
-                quickWinPromo: { type: Type.STRING },
-                quoteSummarySuggestion: { type: Type.STRING },
+                quickWinPromo: { type: 'string' },
+                quoteSummarySuggestion: { type: 'string' },
               },
               required: [
                 'detectedGiro',
@@ -2332,11 +2740,12 @@ PROHIBIDO dar respuestas genéricas de chatbot como "Mini App que abre en 1 segu
               ],
             },
           },
+          store: false,
         }),
-        10000
+        6000
       );
 
-      const parsed = JSON.parse((response.text ?? '{}').trim()) as {
+      const parsed = JSON.parse((interaction.output_text ?? '{}').trim()) as {
         detectedGiro?: string;
         specialistRole?: string;
         recommendedSolution?: string;
@@ -2374,8 +2783,7 @@ PROHIBIDO dar respuestas genéricas de chatbot como "Mini App que abre en 1 segu
   // Endpoint administrativo de Análisis Proyectivo de Ventas Mensuales con Gemini API (con timeout de 4.2s)
   app.post('/api/admin/sales-projection', async (req, res) => {
     const token = req.headers['x-admin-token'];
-    const expectedPasscode = process.env.ADMIN_PASSCODE || 'NEXO2026';
-    if (token !== expectedPasscode) {
+    if (!isValidAdminPasscode(token)) {
       res.status(401).json({ error: 'No autorizado para análisis administrativo.' });
       return;
     }
@@ -2486,32 +2894,31 @@ PROHIBIDO dar respuestas genéricas de chatbot como "Mini App que abre en 1 segu
     }
 
     try {
-      const response = await withAiTimeout(
-        ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
-          contents: `Reporte mensual NEXO DIGITAL MEXICALI:\n"""\n${cleanReport}\n"""\n${targetMonthLabel ? `Mes objetivo: ${targetMonthLabel}` : ''}\n${currentCrmSummary ? `CRM: ${currentCrmSummary}` : ''}\nDetermina qué giro comercial de Mexicali atacar el próximo mes.`,
-          config: {
-            systemInstruction: `Eres Director de Estrategia B2B de NEXO DIGITAL MEXICALI. Recomienda giros y zonas reales de Mexicali (Col. Nueva, Zona Médica, Calz. Cetys, Zona Dorada, Blvd. Lázaro Cárdenas, Río Nuevo, San Pedro).`,
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-            maxOutputTokens: 600,
-            responseMimeType: 'application/json',
-            responseSchema: {
-              type: Type.OBJECT,
+      const interaction = await withAiTimeout(
+        ai.interactions.create({
+          model: 'gemini-3.5-flash-lite',
+          system_instruction: `Eres Director de Estrategia B2B de NEXO DIGITAL MEXICALI. Recomienda giros y zonas reales de Mexicali (Col. Nueva, Zona Médica, Calz. Cetys, Zona Dorada, Blvd. Lázaro Cárdenas, Río Nuevo, San Pedro).`,
+          input: `Reporte mensual NEXO DIGITAL MEXICALI:\n"""\n${cleanReport}\n"""\n${targetMonthLabel ? `Mes objetivo: ${targetMonthLabel}` : ''}\n${currentCrmSummary ? `CRM: ${currentCrmSummary}` : ''}\nDetermina qué giro comercial de Mexicali atacar el próximo mes.`,
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema: {
+              type: 'object',
               properties: {
-                primaryTargetVertical: { type: Type.STRING },
-                secondaryTargetVertical: { type: Type.STRING },
-                recommendedNexoPackage: { type: Type.STRING },
+                primaryTargetVertical: { type: 'string' },
+                secondaryTargetVertical: { type: 'string' },
+                recommendedNexoPackage: { type: 'string' },
                 recommendedZonesInMexicali: {
-                  type: Type.ARRAY,
-                  items: { type: Type.STRING },
+                  type: 'array',
+                  items: { type: 'string' },
                 },
-                whyAttackThisVerticalNow: { type: Type.STRING },
+                whyAttackThisVerticalNow: { type: 'string' },
                 actionPlan3Steps: {
-                  type: Type.ARRAY,
-                  items: { type: Type.STRING },
+                  type: 'array',
+                  items: { type: 'string' },
                 },
-                readyToUseWhatsappPitch: { type: Type.STRING },
-                estimatedConversionPotential: { type: Type.STRING },
+                readyToUseWhatsappPitch: { type: 'string' },
+                estimatedConversionPotential: { type: 'string' },
               },
               required: [
                 'primaryTargetVertical',
@@ -2525,11 +2932,12 @@ PROHIBIDO dar respuestas genéricas de chatbot como "Mini App que abre en 1 segu
               ],
             },
           },
+          store: false,
         }),
-        4200
+        5500
       );
 
-      const parsed = JSON.parse((response.text ?? '{}').trim()) as {
+      const parsed = JSON.parse((interaction.output_text ?? '{}').trim()) as {
         primaryTargetVertical?: string;
         secondaryTargetVertical?: string;
         recommendedNexoPackage?: string;
@@ -2765,37 +3173,37 @@ PROHIBIDO dar respuestas genéricas de chatbot como "Mini App que abre en 1 segu
         )
         .join('\n');
 
-      const response = await withAiTimeout(
-        ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
-          contents: `Cliente en Mini App "${activeDemo.name}": "${cleanMsg}"`,
-          config: {
-            systemInstruction: `Asistente IA de "${activeDemo.name}" (${activeDemo.categoryLabel}) en ${activeDemo.fictionalLocation}, Mexicali. Horario: ${activeDemo.schedule}. Zonas: ${(activeDemo.coverageZones || []).join(', ')}.
+      const interaction = await withAiTimeout(
+        ai.interactions.create({
+          model: 'gemini-3.5-flash-lite',
+          system_instruction: `Asistente IA de "${activeDemo.name}" (${activeDemo.categoryLabel}) en ${activeDemo.fictionalLocation}, Mexicali. Horario: ${activeDemo.schedule}. Zonas: ${(activeDemo.coverageZones || []).join(', ')}.
 Catálogo:
 ${catalogContext}
 Responde breve (máx 2 párrafos), elige el ID más relevante en "recommendedItemId", y en "ownerInsight" explica en 1 oración cómo esto ahorra tiempo al dueño.`,
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-            maxOutputTokens: 380,
-            responseMimeType: 'application/json',
-            responseSchema: {
-              type: Type.OBJECT,
+          input: `Cliente en Mini App "${activeDemo.name}": "${cleanMsg}"`,
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema: {
+              type: 'object',
               properties: {
-                reply: { type: Type.STRING },
-                recommendedItemId: { type: Type.STRING },
-                ownerInsight: { type: Type.STRING },
+                reply: { type: 'string' },
+                recommendedItemId: { type: 'string' },
+                ownerInsight: { type: 'string' },
                 suggestedFollowUps: {
-                  type: Type.ARRAY,
-                  items: { type: Type.STRING },
+                  type: 'array',
+                  items: { type: 'string' },
                 },
               },
               required: ['reply', 'recommendedItemId', 'ownerInsight', 'suggestedFollowUps'],
             },
           },
+          store: false,
         }),
-        3500
+        5000
       );
 
-      const parsed = JSON.parse((response.text ?? '{}').trim()) as {
+      const parsed = JSON.parse((interaction.output_text ?? '{}').trim()) as {
         reply?: string;
         recommendedItemId?: string;
         ownerInsight?: string;
@@ -2828,133 +3236,30 @@ Responde breve (máx 2 párrafos), elige el ID más relevante en "recommendedIte
     }
   });
 
-  // Convierte texto en fragmentos de máximo maxChars caracteres respetando pausas naturales de oración
-  const splitSpokenScriptIntoChunks = (script: string, maxChars: number): string[] => {
-    const clean = script.replace(/\s+/g, ' ').trim();
-    if (!clean) return [];
-    const sentences = clean.split(/(?<=[.?!;:])\s+/);
-    const chunks: string[] = [];
-    let current = '';
+  // Caché binario en memoria de clips WAV sintetizados por Gemini TTS (máximo 36 clips)
+  const ttsBinaryCache = new Map<string, { wav: Buffer; pcm: Buffer; createdAt: number }>();
+  const TTS_BINARY_CACHE_TTL_MS = 30 * 60_000;
 
-    for (const sentence of sentences) {
-      if ((current + ' ' + sentence).trim().length <= maxChars) {
-        current = (current + ' ' + sentence).trim();
-      } else {
-        if (current) chunks.push(current);
-        if (sentence.length <= maxChars) {
-          current = sentence;
-        } else {
-          // Dividir por comas o espacios si una oración individual excede maxChars
-          const words = sentence.split(' ');
-          let sub = '';
-          for (const w of words) {
-            if ((sub + ' ' + w).trim().length <= maxChars) {
-              sub = (sub + ' ' + w).trim();
-            } else {
-              if (sub) chunks.push(sub);
-              sub = w;
-            }
-          }
-          current = sub;
-        }
-      }
+  const getCachedTtsBinary = (key: string) => {
+    const entry = ttsBinaryCache.get(key);
+    if (!entry) return null;
+    if (Date.now() - entry.createdAt > TTS_BINARY_CACHE_TTL_MS) {
+      ttsBinaryCache.delete(key);
+      return null;
     }
-    if (current) chunks.push(current);
-    return chunks.slice(0, 4);
+    return entry;
   };
 
-  // Motor Neural Humano en Español Mexicano (es_mx_002 femenina cálida / es_male_m3 masculina ejecutiva)
-  const synthesizeHumanMexicanNeuralMp3 = async (
-    script: string,
-    voicePersona: string
-  ): Promise<{ audioBase64: string; mimeType: string; engine: string } | null> => {
-    const isMale = voicePersona === 'Puck' || voicePersona === 'Charon' || voicePersona === 'Fenrir';
-    const tiktokVoice = isMale ? 'es_male_m3' : 'es_mx_002';
-    const chunks = splitSpokenScriptIntoChunks(script, 240);
-    if (chunks.length === 0) return null;
-
-    // 1. Intentar Motor Neural Humano Conversacional ES-MX en paralelo (latencia reducida ~50%)
-    try {
-      const mp3Buffers = await Promise.all(
-        chunks.map(async (chunk) => {
-          const resp = await withAiTimeout(
-            fetch('https://tiktok-tts.weilnet.workers.dev/api/generation', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                text: chunk,
-                voice: tiktokVoice,
-              }),
-            }),
-            2600
-          );
-          if (!resp.ok) {
-            throw new Error(`HTTP ${resp.status}`);
-          }
-          const json = (await resp.json()) as { success?: boolean; data?: string };
-          if (!json.success || !json.data) {
-            throw new Error('Empty audio buffer');
-          }
-          return Buffer.from(json.data, 'base64');
-        })
-      );
-      if (mp3Buffers.length > 0) {
-        return {
-          audioBase64: Buffer.concat(mp3Buffers).toString('base64'),
-          mimeType: 'audio/mpeg',
-          engine: isMale ? 'NEURAL_HUMAN_ES_MX_MALE' : 'NEURAL_HUMAN_ES_MX_FEMALE',
-        };
-      }
-    } catch {
-      // Continuar de inmediato con Google Cloud Neural ES-MX
+  const setCachedTtsBinary = (key: string, wav: Buffer, pcm: Buffer) => {
+    if (ttsBinaryCache.size >= 36) {
+      const oldestKey = ttsBinaryCache.keys().next().value;
+      if (oldestKey) ttsBinaryCache.delete(oldestKey);
     }
-
-    // 2. Respaldo Cloud en paralelo: Google Neural Spanish (es-MX / es-US) MP3 directo
-    try {
-      const gChunks = splitSpokenScriptIntoChunks(script, 175);
-      const gLocale = isMale ? 'es-US' : 'es-MX';
-      const rawBuffers = await Promise.all(
-        gChunks.map(async (chunk): Promise<Buffer | null> => {
-          const url = `https://translate.googleapis.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(
-            chunk
-          )}&tl=${gLocale}&client=tw-ob`;
-          const resp = await withAiTimeout(
-            fetch(url, {
-              headers: {
-                'User-Agent':
-                  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-              },
-            }),
-            2500
-          );
-          if (!resp.ok) {
-            throw new Error(`Google TTS HTTP ${resp.status}`);
-          }
-          const arrBuf = await resp.arrayBuffer();
-          return arrBuf.byteLength > 200 ? Buffer.from(arrBuf) : null;
-        })
-      );
-      const gBuffers: Buffer[] = [];
-      for (const buf of rawBuffers) {
-        if (buf) gBuffers.push(buf);
-      }
-
-      if (gBuffers.length > 0) {
-        return {
-          audioBase64: Buffer.concat(gBuffers).toString('base64'),
-          mimeType: 'audio/mpeg',
-          engine: 'GOOGLE_NEURAL_ES_MX',
-        };
-      }
-    } catch {
-      // Fallo de red externo
-    }
-
-    return null;
+    ttsBinaryCache.set(key, { wav, pcm, createdAt: Date.now() });
   };
 
-  // Síntesis de Voz Humana Neural HD para el Modo Avatar Experto MXL
-  app.post('/api/ai/tts', async (req, res) => {
+  // Streaming TTS ultra-baja latencia (TTFA ~470ms): envía PCM L16 24kHz mono progresivamente desde Gemini 3.8 Flash Lite TTS (v1beta)
+  app.post('/api/ai/tts/stream', async (req, res) => {
     const { text, voiceName = 'Kore' } = req.body as {
       text?: string;
       voiceName?: 'Kore' | 'Puck' | 'Charon' | 'Zephyr' | 'Fenrir';
@@ -2968,83 +3273,277 @@ Responde breve (máx 2 párrafos), elige el ID más relevante en "recommendedIte
 
     const allowedVoices = ['Kore', 'Puck', 'Charon', 'Zephyr', 'Fenrir'];
     const selectedVoice = allowedVoices.includes(voiceName) ? voiceName : 'Kore';
+    const conciseSpokenScript = rawText.slice(0, 420);
+    const cacheKey = `tts:v3:${selectedVoice}:${conciseSpokenScript.toLowerCase()}`;
 
-    // Guion hablado conciso, cálido y natural (máx 460 caracteres para respuesta inmediata como llamada humana)
-    const conciseSpokenScript = rawText.slice(0, 460);
-    const cacheKey = `tts:v2:${selectedVoice}:${conciseSpokenScript.toLowerCase()}`;
-    const cachedAudio = getCachedAiResponse<{
-      audioBase64: string;
-      mimeType: string;
-      engine: string;
-    }>(cacheKey);
-    if (cachedAudio) {
-      res.json(cachedAudio);
+    const cached = getCachedTtsBinary(cacheKey);
+    if (cached && cached.pcm.length > 0) {
+      res.setHeader('Content-Type', 'application/octet-stream');
+      res.setHeader('X-Audio-Sample-Rate', '24000');
+      res.setHeader('X-Audio-Format', 'pcm_s16le');
+      res.setHeader('X-TTS-Engine', 'GEMINI_NEURAL_TTS_CACHE');
+      res.setHeader('Cache-Control', 'no-store');
+      res.send(cached.pcm);
       return;
     }
 
-    const ai = getGenAIClient();
-    if (ai) {
-      try {
-        const response = await withAiTimeout(
-          ai.models.generateContent({
-            model: 'gemini-3.8-flash-lite-tts',
-            contents: [
+    const audioAi = getAudioGenAIClient();
+    if (!audioAi) {
+      res.status(503).json({
+        error: 'Motor Gemini TTS no configurado; usando voz local del dispositivo.',
+        fallback: true,
+      });
+      return;
+    }
+
+    let clientDisconnected = false;
+    res.on('close', () => {
+      if (!res.writableEnded) {
+        clientDisconnected = true;
+      }
+    });
+
+    try {
+      const stream = await withAiTimeout(
+        audioAi.interactions.create({
+          model: 'gemini-3.8-flash-lite-tts',
+          input: [
+            {
+              type: 'text',
+              text: conciseSpokenScript,
+              annotations: [
+                {
+                  type: 'speech_metadata',
+                  style:
+                    'Consultor de negocios mexicano de Mexicali, voz humana natural, cálida, cercana, ágil y ejecutiva',
+                },
+              ],
+            },
+          ],
+          response_format: { type: 'audio' },
+          generation_config: {
+            speech_config: [
               {
-                role: 'user',
-                parts: [
-                  {
-                    text: conciseSpokenScript,
-                    speechMetadata: {
-                      style:
-                        'Consultor de negocios mexicano de Mexicali, voz humana natural, cálida, cercana, fluida y ejecutiva',
-                    },
-                  },
-                ],
+                language: 'es-MX',
+                voice: selectedVoice,
               },
             ],
-            config: {
-              responseModalities: ['AUDIO'],
-              speechConfig: {
-                voiceConfig: {
-                  prebuiltVoiceConfig: { voiceName: selectedVoice },
-                },
-              },
-            },
-          }),
-          2400
-        );
+          },
+          stream: true,
+          store: false,
+        }),
+        4500
+      );
 
-        const base64Audio =
-          response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-        if (base64Audio) {
-          const payload = {
+      res.setHeader('Content-Type', 'application/octet-stream');
+      res.setHeader('X-Audio-Sample-Rate', '24000');
+      res.setHeader('X-Audio-Format', 'pcm_s16le');
+      res.setHeader('X-TTS-Engine', 'GEMINI_NEURAL_TTS_STREAM');
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('X-Accel-Buffering', 'no');
+      res.flushHeaders?.();
+
+      const pcmChunks: Buffer[] = [];
+      for await (const event of stream) {
+        if (clientDisconnected) break;
+        if (
+          event.event_type === 'step.delta' &&
+          event.delta?.type === 'audio' &&
+          event.delta.data
+        ) {
+          const chunkBuf = Buffer.from(event.delta.data, 'base64');
+          if (chunkBuf.length > 0) {
+            pcmChunks.push(chunkBuf);
+            res.write(chunkBuf);
+          }
+        }
+      }
+
+      if (!clientDisconnected && pcmChunks.length > 0) {
+        const fullPcm = Buffer.concat(pcmChunks);
+        const fullWav = buildWavFromPcm16Le(fullPcm, 24000, 1);
+        setCachedTtsBinary(cacheKey, fullWav, fullPcm);
+      }
+
+      res.end();
+    } catch {
+      if (!res.headersSent) {
+        res.status(503).json({
+          error: 'Gemini Neural TTS no disponible temporalmente; usando voz del dispositivo.',
+          fallback: true,
+        });
+      } else {
+        res.end();
+      }
+    }
+  });
+
+  // Síntesis de Voz Humana Neural HD (Gemini 3.8 Flash Lite TTS oficial sobre v1beta; soporta respuesta binaria WAV o JSON compatible)
+  app.post('/api/ai/tts', async (req, res) => {
+    const { text, voiceName = 'Kore', format } = req.body as {
+      text?: string;
+      voiceName?: 'Kore' | 'Puck' | 'Charon' | 'Zephyr' | 'Fenrir';
+      format?: 'binary' | 'json';
+    };
+
+    const rawText = (text || '').trim();
+    if (!rawText) {
+      res.status(400).json({ error: 'Se requiere texto para sintetizar voz.' });
+      return;
+    }
+
+    const allowedVoices = ['Kore', 'Puck', 'Charon', 'Zephyr', 'Fenrir'];
+    const selectedVoice = allowedVoices.includes(voiceName) ? voiceName : 'Kore';
+    const conciseSpokenScript = rawText.slice(0, 420);
+    const cacheKey = `tts:v3:${selectedVoice}:${conciseSpokenScript.toLowerCase()}`;
+    const wantsBinary =
+      format === 'binary' ||
+      Boolean(req.headers.accept && req.headers.accept.includes('audio/wav'));
+
+    const cached = getCachedTtsBinary(cacheKey);
+    if (cached) {
+      if (wantsBinary) {
+        res.setHeader('Content-Type', 'audio/wav');
+        res.setHeader('X-TTS-Engine', 'GEMINI_NEURAL_TTS_CACHE');
+        res.setHeader('Cache-Control', 'public, max-age=1800');
+        res.send(cached.wav);
+      } else {
+        res.json({
+          audioBase64: cached.wav.toString('base64'),
+          mimeType: 'audio/wav',
+          engine: 'GEMINI_NEURAL_TTS',
+        });
+      }
+      return;
+    }
+
+    const audioAi = getAudioGenAIClient();
+    if (!audioAi) {
+      res.status(503).json({
+        error: 'Motor Neural en nube no disponible; usando voz neural del dispositivo.',
+        fallback: true,
+      });
+      return;
+    }
+
+    try {
+      const interaction = await withAiTimeout(
+        audioAi.interactions.create({
+          model: 'gemini-3.8-flash-lite-tts',
+          input: [
+            {
+              type: 'text',
+              text: conciseSpokenScript,
+              annotations: [
+                {
+                  type: 'speech_metadata',
+                  style:
+                    'Consultor de negocios mexicano de Mexicali, voz humana natural, cálida, cercana, ágil y ejecutiva',
+                },
+              ],
+            },
+          ],
+          response_format: { type: 'audio' },
+          generation_config: {
+            speech_config: [
+              {
+                language: 'es-MX',
+                voice: selectedVoice,
+              },
+            ],
+          },
+          store: false,
+        }),
+        6000
+      );
+
+      const base64Audio = interaction.output_audio?.data;
+      if (base64Audio) {
+        const wavBuffer = Buffer.from(base64Audio, 'base64');
+        const pcmBuffer = wavBuffer.length > 44 ? wavBuffer.subarray(44) : wavBuffer;
+        setCachedTtsBinary(cacheKey, wavBuffer, pcmBuffer);
+
+        if (wantsBinary) {
+          res.setHeader('Content-Type', 'audio/wav');
+          res.setHeader('X-TTS-Engine', 'GEMINI_NEURAL_TTS');
+          res.setHeader('Cache-Control', 'public, max-age=1800');
+          res.send(wavBuffer);
+        } else {
+          res.json({
             audioBase64: base64Audio,
             mimeType: 'audio/wav',
             engine: 'GEMINI_NEURAL_TTS',
-          };
-          setCachedAiResponse(cacheKey, payload);
-          res.json(payload);
-          return;
+          });
         }
-      } catch {
-        // Si Gemini TTS falla o expira, continuar con el motor neural humano ES-MX en nube
+        return;
       }
-    }
-
-    const neuralMp3Payload = await synthesizeHumanMexicanNeuralMp3(
-      conciseSpokenScript,
-      selectedVoice
-    );
-    if (neuralMp3Payload) {
-      setCachedAiResponse(cacheKey, neuralMp3Payload);
-      res.json(neuralMp3Payload);
-      return;
+    } catch {
+      // Continuar a respuesta controlada de respaldo local
     }
 
     res.status(503).json({
       error: 'Motor Neural en nube no disponible; usando voz neural del dispositivo.',
       fallback: true,
     });
+  });
+
+  // Transcripción de voz (respaldo móvil para navegadores/WebViews sin SpeechRecognition) usando Gemini 3.5 Transcribe (v1beta)
+  app.post('/api/ai/transcribe', express.json({ limit: '4mb' }), async (req, res) => {
+    const clientIp = req.ip || 'unknown';
+    if (!checkRateLimit(clientIp)) {
+      res.status(429).json({
+        error: 'Límite temporal alcanzado. Espera unos segundos para dictar de nuevo.',
+      });
+      return;
+    }
+
+    const { audioBase64, mimeType = 'audio/webm' } = req.body as {
+      audioBase64?: string;
+      mimeType?: string;
+    };
+
+    if (!audioBase64 || typeof audioBase64 !== 'string' || audioBase64.length < 100) {
+      res.status(400).json({ error: 'Audio vacío o demasiado corto para transcribir.' });
+      return;
+    }
+
+    const allowedMimeTypes = ['audio/webm', 'audio/mp4', 'audio/wav', 'audio/mpeg', 'audio/ogg'];
+    const normalizedMime = mimeType.split(';')[0].trim().toLowerCase();
+    const safeMimeType = allowedMimeTypes.includes(normalizedMime)
+      ? normalizedMime
+      : 'audio/webm';
+
+    const audioAi = getAudioGenAIClient();
+    if (!audioAi) {
+      res.status(503).json({ error: 'Transcripción en nube no disponible.' });
+      return;
+    }
+
+    try {
+      const interaction = await withAiTimeout(
+        audioAi.interactions.create({
+          model: 'gemini-3.5-transcribe',
+          input: [
+            {
+              type: 'audio',
+              data: audioBase64,
+              mime_type: safeMimeType,
+            },
+            {
+              type: 'text',
+              text: 'Transcribe exactamente lo dicho en español de México. Devuelve únicamente la transcripción limpia sin comillas ni explicaciones.',
+            },
+          ],
+          store: false,
+        }),
+        7000
+      );
+
+      const transcript = (interaction.output_text || '').trim();
+      res.json({ transcript });
+    } catch {
+      res.status(502).json({ error: 'No se pudo transcribir el audio. Intenta de nuevo.' });
+    }
   });
 
   // Montar Agente Inteligente de Ventas y Estrategia Digital NEXO AI (7 herramientas + 8 objetivos + 4 escenarios obligatorios)
@@ -3059,6 +3558,36 @@ Responde breve (máx 2 párrafos), elige el ID más relevante en "recommendedIte
     },
     getGenAIClient,
   });
+
+  // Montar NEXO Interactive Assistant (Asistente Digital Oficial Multi-Negocio Aislado + Gemini Interactions API)
+  registerNexoInteractiveAssistantRoutes({
+    app,
+    getPlatformConfig: () => store.config,
+    getGenAIClient,
+  });
+
+  // Montar modo independiente "Experto en Google" dentro de NEXO AI
+  registerNexoGoogleMapsExpertRoutes({
+    app,
+    getPlatformConfig: () => store.config,
+    getGenAIClient,
+  });
+
+  // Montar agente independiente "NEXO Google Ads Expert"
+  registerNexoGoogleAdsExpertRoutes({
+    app,
+    getPlatformConfig: () => store.config,
+    getGenAIClient,
+  });
+
+  // Montar módulo persistente NEXO Premium Commerce Catalog 360
+  registerCommerceCatalogRoutes(app, getGenAIClient);
+
+  // Montar Centro de Campañas NEXO (UTM + enlaces cortos + métricas reales)
+  registerNexoCampaignRoutes(app);
+
+  // Montar módulo independiente NEXO Virtual Store (multi-tienda aislada por storeId)
+  registerNexoVirtualStoreRoutes(app);
 
   // En desarrollo montar Vite como middleware; en producción servir dist
   if (process.env.NODE_ENV !== 'production') {

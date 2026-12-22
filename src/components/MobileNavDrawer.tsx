@@ -95,6 +95,13 @@ const MAIN_SECTIONS: NavSectionItem[] = [
     badge: 'En Vivo',
   },
   {
+    id: 'smart-stand-360',
+    label: 'NEXO Smart Stand 360',
+    subtitle: 'Stands Roll Up 85×200 cm, QR real y exportación PDF',
+    icon: Layers,
+    badge: 'Nuevo',
+  },
+  {
     id: 'simulador-whatsapp',
     label: 'Simulador Interactivo WhatsApp',
     subtitle: 'Flujos de atención y Auto-Builder por giro',

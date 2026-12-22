@@ -193,6 +193,7 @@ export const WebExecutiveShowcasePanel: React.FC<WebExecutiveShowcasePanelProps>
                     <OptimizedImage
                       src={demo.heroImage}
                       alt={demo.name}
+                      priority={true}
                       width={200}
                       height={120}
                       className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
@@ -286,6 +287,7 @@ export const WebExecutiveShowcasePanel: React.FC<WebExecutiveShowcasePanelProps>
                       <OptimizedImage
                         src={item.imageUrl}
                         alt={item.name}
+                        priority={true}
                         width={180}
                         height={120}
                         className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"

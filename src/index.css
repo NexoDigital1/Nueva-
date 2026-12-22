@@ -83,16 +83,14 @@
   background:
     radial-gradient(circle at top right, rgba(56, 189, 248, 0.22), transparent 54%),
     radial-gradient(circle at bottom left, var(--nexo-secondary-glow), transparent 62%),
-    linear-gradient(160deg, rgba(11, 18, 34, 0.98) 0%, rgba(4, 7, 15, 0.99) 100%);
+    linear-gradient(160deg, #0B1222 0%, #04070F 100%);
   color: #F8FAFC;
   border: 1px solid rgba(125, 211, 252, 0.42);
-  backdrop-filter: blur(24px) saturate(195%);
-  -webkit-backdrop-filter: blur(24px) saturate(195%);
   box-shadow:
     inset 0 1px 1.5px rgba(255, 255, 255, 0.34),
     inset 0 -1px 1px rgba(56, 189, 248, 0.2),
-    0 20px 44px -10px rgba(2, 132, 199, 0.28),
-    0 10px 24px -8px rgba(6, 11, 22, 0.36);
+    0 18px 40px -10px rgba(2, 132, 199, 0.26),
+    0 8px 20px -8px rgba(6, 11, 22, 0.34);
 }
 
 .nexo-obsidian-card:hover {
@@ -109,8 +107,7 @@
     border-radius: 1.25rem;
     box-shadow:
       inset 0 1px 1px rgba(255, 255, 255, 0.22),
-      inset 0 -1px 1px rgba(56, 189, 248, 0.1),
-      0 10px 24px -8px rgba(4, 9, 20, 0.34);
+      0 8px 18px -6px rgba(4, 9, 20, 0.32);
   }
 
   .nexo-obsidian-card h3 {
@@ -134,11 +131,9 @@
     linear-gradient(145deg, #0B1426 0%, #040812 100%);
   color: #F8FAFC;
   border: 1.5px solid var(--nexo-accent-border);
-  backdrop-filter: blur(28px) saturate(190%);
-  -webkit-backdrop-filter: blur(28px) saturate(190%);
   box-shadow:
     inset 0 1px 1.5px rgba(255, 255, 255, 0.32),
-    0 22px 48px -12px rgba(2, 132, 199, 0.32);
+    0 20px 44px -12px rgba(2, 132, 199, 0.3);
 }
 
 .nexo-nfc-plaque::before {
@@ -304,10 +299,14 @@ html.amoled-theme body {
   color-scheme: dark;
 }
 
-html.amoled-theme .bg-\[\#FAF9F6\],
-html.amoled-theme .bg-\[\#F8FAFC\],
-html.amoled-theme .bg-\[\#F1F5F9\] {
+html.amoled-theme .bg-\[\#FAF9F6\]:not(.nexo-keep-light),
+html.amoled-theme .bg-\[\#FAFAFA\]:not(.nexo-keep-light),
+html.amoled-theme .bg-\[\#F9FAFB\]:not(.nexo-keep-light),
+html.amoled-theme .bg-\[\#F8FAFC\]:not(.nexo-keep-light),
+html.amoled-theme .bg-\[\#F5F5F5\]:not(.nexo-keep-light),
+html.amoled-theme .bg-\[\#F1F5F9\]:not(.nexo-keep-light) {
   background-color: #000000 !important;
+  color: #F8FAFC !important;
 }
 
 html.amoled-theme .bg-gradient-to-b.from-white.via-\[\#FAF9F6\].to-\[\#F3F1EC\],
@@ -342,12 +341,13 @@ html.amoled-theme header.bg-white\/82 {
   border-color: rgba(56, 189, 248, 0.28) !important;
 }
 
-html.amoled-theme .bg-white {
+html.amoled-theme .bg-white:not(.nexo-keep-light) {
   background-color: #070B14 !important;
   color: #F8FAFC !important;
 }
 
 html.amoled-theme .bg-white\/95,
+html.amoled-theme .bg-white\/92,
 html.amoled-theme .bg-white\/90,
 html.amoled-theme .bg-white\/82,
 html.amoled-theme .bg-white\/80,
@@ -356,29 +356,52 @@ html.amoled-theme .bg-white\/78 {
   color: #F8FAFC !important;
 }
 
-html.amoled-theme .bg-slate-50,
-html.amoled-theme .bg-slate-50\/80,
-html.amoled-theme .bg-slate-50\/70,
-html.amoled-theme .bg-slate-100,
-html.amoled-theme .bg-slate-100\/90,
-html.amoled-theme .bg-slate-100\/80 {
+html.amoled-theme .bg-slate-50:not(.nexo-keep-light),
+html.amoled-theme .bg-slate-50\/80:not(.nexo-keep-light),
+html.amoled-theme .bg-slate-50\/70:not(.nexo-keep-light),
+html.amoled-theme .bg-slate-50\/60:not(.nexo-keep-light),
+html.amoled-theme .bg-slate-50\/50:not(.nexo-keep-light),
+html.amoled-theme .bg-slate-100:not(.nexo-keep-light),
+html.amoled-theme .bg-slate-100\/90:not(.nexo-keep-light),
+html.amoled-theme .bg-slate-100\/80:not(.nexo-keep-light) {
   background-color: #0C1322 !important;
   color: #E2E8F0 !important;
 }
 
-html.amoled-theme .text-\[\#0A0F1D\],
-html.amoled-theme .text-\[\#090C12\],
-html.amoled-theme .text-slate-900,
-html.amoled-theme .text-slate-800 {
+html.amoled-theme .bg-slate-200:not(.nexo-keep-light),
+html.amoled-theme .bg-slate-200\/90:not(.nexo-keep-light),
+html.amoled-theme .bg-slate-200\/80:not(.nexo-keep-light),
+html.amoled-theme .bg-slate-200\/75:not(.nexo-keep-light),
+html.amoled-theme .bg-slate-200\/70:not(.nexo-keep-light) {
+  background-color: #131D31 !important;
+  color: #E2E8F0 !important;
+}
+
+html.amoled-theme .hover\:bg-slate-100:hover:not(.nexo-keep-light),
+html.amoled-theme .hover\:bg-slate-200:hover:not(.nexo-keep-light),
+html.amoled-theme .hover\:bg-slate-200\/80:hover:not(.nexo-keep-light),
+html.amoled-theme .hover\:bg-slate-200\/70:hover:not(.nexo-keep-light) {
+  background-color: #1E293B !important;
+}
+
+html.amoled-theme .bg-slate-950:not(.nexo-keep-light) {
+  border-color: rgba(148, 163, 184, 0.25);
+}
+
+html.amoled-theme .text-\[\#0A0F1D\]:not(.nexo-keep-light):not(.nexo-keep-light *),
+html.amoled-theme .text-\[\#090C12\]:not(.nexo-keep-light):not(.nexo-keep-light *),
+html.amoled-theme .text-slate-950:not(.nexo-keep-light):not(.nexo-keep-light *),
+html.amoled-theme .text-slate-900:not(.nexo-keep-light):not(.nexo-keep-light *),
+html.amoled-theme .text-slate-800:not(.nexo-keep-light):not(.nexo-keep-light *) {
   color: #F8FAFC !important;
 }
 
-html.amoled-theme .text-slate-700,
-html.amoled-theme .text-slate-600 {
+html.amoled-theme .text-slate-700:not(.nexo-keep-light):not(.nexo-keep-light *),
+html.amoled-theme .text-slate-600:not(.nexo-keep-light):not(.nexo-keep-light *) {
   color: #CBD5E1 !important;
 }
 
-html.amoled-theme .text-slate-500 {
+html.amoled-theme .text-slate-500:not(.nexo-keep-light):not(.nexo-keep-light *) {
   color: #94A3B8 !important;
 }
 
@@ -693,6 +716,21 @@ html.nexo-high-contrast.nexo-hc-focus *:focus-visible {
   transform: scale(0.99);
 }
 
+@keyframes nexo-holiday-twinkle {
+  0%, 100% {
+    opacity: 0.45;
+    transform: translateX(-50%) scale(0.88);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1.16);
+  }
+}
+
+.nexo-holiday-bulb {
+  animation: nexo-holiday-twinkle 2.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {
     animation-duration: 0.01ms !important;
@@ -701,3 +739,45 @@ html.nexo-high-contrast.nexo-hc-focus *:focus-visible {
     scroll-behavior: auto !important;
   }
 }
+
+#nexo-qr-print-root {
+  display: none;
+}
+
+@media print {
+  body.nexo-printing-official-qr {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.nexo-printing-official-qr > *:not(#nexo-qr-print-root) {
+    display: none !important;
+  }
+
+  body.nexo-printing-official-qr #nexo-qr-print-root {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    min-height: 100vh !important;
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 8mm !important;
+    box-sizing: border-box !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.nexo-printing-official-qr #nexo-qr-print-root * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  @page {
+    margin: 0;
+  }
+}
+

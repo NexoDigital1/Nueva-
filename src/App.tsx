@@ -18,6 +18,7 @@ import {
   Edit3,
   ExternalLink,
   Eye,
+  FileText,
   Info,
   Layers,
   Lock,
@@ -35,6 +36,7 @@ import {
   Settings,
   ShieldCheck,
   Smartphone,
+  Snowflake,
   Sparkles,
   Sun,
   WandSparkles,
@@ -52,6 +54,7 @@ import {
   type Variants,
 } from 'motion/react';
 import { CatalogItemTooltip } from './components/CatalogItemTooltip.tsx';
+import { ChristmasSeasonEffect } from './components/ChristmasSeasonEffect.tsx';
 import { DemoImageSlider } from './components/DemoImageSlider.tsx';
 import { FooterContact } from './components/FooterContact.tsx';
 import { GuidedTourOverlay } from './components/GuidedTourOverlay.tsx';
@@ -65,6 +68,11 @@ import {
 } from './components/MobileBottomNavBar.tsx';
 import { Ios27SereneColorDock } from './components/Ios27SereneColorDock.tsx';
 import { NexoLogo } from './components/NexoLogo.tsx';
+import { NexoClosingToolkitSection } from './components/NexoClosingToolkitSection.tsx';
+import { NexoCommerceCatalogSection } from './components/NexoCommerceCatalogSection.tsx';
+import { NexoInteractiveAssistantWidget } from './components/NexoInteractiveAssistantWidget.tsx';
+import { NexoOfficialQrModal } from './components/NexoOfficialQrModal.tsx';
+import { NexoSmartStandSection } from './components/NexoSmartStandSection.tsx';
 import { NfcDirectReviewDemoSection } from './components/NfcDirectReviewDemoSection.tsx';
 import {
   NfcHandshakeOverlay,
@@ -83,6 +91,11 @@ import {
   ServiceCardReadingBar,
   ServicesReadingProgressBar,
 } from './components/ServicesReadingProgressBar.tsx';
+import {
+  generateProposal,
+  type NexoStructuredPdfProposal,
+} from './utils/generateProposal.ts';
+import { ProposalPdfPreviewModal } from './components/ProposalPdfPreviewModal.tsx';
 import { ToastNotification, type ToastData } from './components/ToastNotification.tsx';
 import { VideoShowcaseSection } from './components/VideoShowcaseSection.tsx';
 import { VoiceDictationButton } from './components/VoiceDictationButton.tsx';
@@ -100,6 +113,10 @@ import {
   triggerServiceWorkerLeadNotification,
 } from './utils/pushNotifications.ts';
 import {
+  captureAndTrackInitialCampaignVisit,
+  trackCampaignEvent,
+} from './utils/campaignTracking.ts';
+import {
   applySeasonalPaletteToDocument,
   resolveSeasonalPalette,
   SEASONAL_PALETTES,
@@ -113,35 +130,11 @@ const MobileFullExperienceView = React.lazy(() =>
   }))
 );
 
-const BusinessTestimonials = React.lazy(() =>
-  import('./components/BusinessTestimonials.tsx').then((module) => ({
-    default: module.BusinessTestimonials,
-  }))
-);
-
-const WhatsappInteractiveSection = React.lazy(() =>
-  import('./components/WhatsappInteractiveSection.tsx').then((module) => ({
-    default: module.WhatsappInteractiveSection,
-  }))
-);
-
-const RoiCalculatorSection = React.lazy(() =>
-  import('./components/RoiCalculatorSection.tsx').then((module) => ({
-    default: module.RoiCalculatorSection,
-  }))
-);
-
-const BusinessPlaybooksSection = React.lazy(() =>
-  import('./components/BusinessPlaybooksSection.tsx').then((module) => ({
-    default: module.BusinessPlaybooksSection,
-  }))
-);
-
-const NexoAiSection = React.lazy(() =>
-  import('./components/NexoAiSection.tsx').then((module) => ({
-    default: module.NexoAiSection,
-  }))
-);
+import { BusinessTestimonials } from './components/BusinessTestimonials.tsx';
+import { WhatsappInteractiveSection } from './components/WhatsappInteractiveSection.tsx';
+import { RoiCalculatorSection } from './components/RoiCalculatorSection.tsx';
+import { BusinessPlaybooksSection } from './components/BusinessPlaybooksSection.tsx';
+import { NexoAiSection } from './components/NexoAiSection.tsx';
 
 const InteractiveDemoModal = React.lazy(() =>
   import('./components/InteractiveDemoModal.tsx').then((module) => ({
@@ -155,7 +148,7 @@ const AdminPanelModal = React.lazy(() =>
   }))
 );
 
-const CACHED_CONFIG_KEY = 'nexo_cached_config_v7';
+const CACHED_CONFIG_KEY = 'nexo_cached_config_v11';
 const OFFLINE_LEADS_KEY = 'nexo_offline_leads_queue';
 const THEME_STORAGE_KEY = 'nexo_theme_mode_v2';
 const SIMULATED_OFFLINE_KEY = 'nexo_simulated_offline';
@@ -273,6 +266,16 @@ const Ntag215DetailsPanel: React.FC<Ntag215DetailsPanelProps> = ({
 export default function App() {
   const prefersReducedMotion = useReducedMotion();
   const [legalModalTab, setLegalModalTab] = useState<'privacy' | 'terms' | null>(null);
+  const [isOfficialQrOpen, setIsOfficialQrOpen] = useState<boolean>(false);
+  const [christmasEffectEnabled, setChristmasEffectEnabled] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('nexo_christmas_effect_enabled');
+      if (saved === 'false') return false;
+      return true;
+    } catch {
+      return true;
+    }
+  });
 
   // Variantes Framer Motion optimizadas por GPU y memoizadas para evitar recrear objetos en cada render
   const revealContainerVariants: Variants = useMemo(
@@ -401,6 +404,7 @@ export default function App() {
     | 'pwa-config'
     | 'brand-themes'
     | 'manual-uso'
+    | 'qr-nfc-studio'
   >('general');
   const [heroPreviewMode, setHeroPreviewMode] = useState<'web' | 'mobile'>('web');
   const heroPreviewModeRef = useRef<'web' | 'mobile'>(heroPreviewMode);
@@ -421,6 +425,7 @@ export default function App() {
   const packageHandshakeTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
+    captureAndTrackInitialCampaignVisit();
     return () => {
       if (nfcHandshakeTimerRef.current) {
         window.clearTimeout(nfcHandshakeTimerRef.current);
@@ -526,11 +531,11 @@ export default function App() {
       }
     } catch {
       // Respaldo seguro en modo offline local
-      if (cleaned === 'NEXO2026') {
+      if (cleaned === '794613' || cleaned === 'NEXO2026') {
         isAuthorized = true;
       } else {
         setOwnerPasscodeError(
-          'Contraseña incorrecta. Verifica tu clave administrativa.'
+          'Acceso denegado. Contraseña administrativa incorrecta.'
         );
       }
     } finally {
@@ -559,18 +564,24 @@ export default function App() {
     }
   };
 
-  // Abrir automáticamente una Mini App en Vista Limpia del Cliente si la URL trae ?demo=<id> (Ejecutado 1 sola vez al montar)
+  // Abrir automáticamente una Mini App en Vista Limpia del Cliente si la URL trae ?demo=<id>, ?cliente=<id>, /c/<id> o /cliente/<id>
   const initialUrlParsedRef = useRef<boolean>(false);
   useEffect(() => {
     if (typeof window === 'undefined' || initialUrlParsedRef.current) return;
-    initialUrlParsedRef.current = true;
     const params = new URLSearchParams(window.location.search);
-    const demoParam = params.get('demo');
+    const pathMatch = window.location.pathname.match(
+      /^\/(?:c|cliente)\/([a-zA-Z0-9_-]+)/
+    );
+    const demoParam =
+      params.get('demo') ||
+      params.get('cliente') ||
+      (pathMatch ? pathMatch[1] : null);
     const vistaParam = params.get('vista') || params.get('modo');
     const wantsOwnerStudio =
       vistaParam === 'nuestro' || vistaParam === 'estudio';
 
     if (wantsOwnerStudio) {
+      initialUrlParsedRef.current = true;
       setPlatformViewRole('cliente');
       setIsOwnerPasswordVerified(false);
       if (demoParam && config.demos.some((d) => d.id === demoParam)) {
@@ -580,13 +591,17 @@ export default function App() {
       return;
     }
 
-    setPlatformViewRole('cliente');
-    if (demoParam) {
-      const exists = config.demos.some((d) => d.id === demoParam);
-      if (exists) {
-        setOpenDemoInStudio(false);
-        setActiveDemoId(demoParam);
-      }
+    if (!demoParam) {
+      initialUrlParsedRef.current = true;
+      return;
+    }
+
+    const exists = config.demos.some((d) => d.id === demoParam);
+    if (exists) {
+      initialUrlParsedRef.current = true;
+      setPlatformViewRole('cliente');
+      setOpenDemoInStudio(false);
+      setActiveDemoId(demoParam);
     }
   }, [config.demos]);
 
@@ -669,6 +684,15 @@ export default function App() {
       };
 
       applySeasonalPaletteToDocument(paletteId, nextPrimary, nextSecondary);
+
+      if (paletteId === 'navidad-rojo') {
+        setChristmasEffectEnabled(true);
+        try {
+          localStorage.setItem('nexo_christmas_effect_enabled', 'true');
+        } catch {
+          // Ignorar error de almacenamiento local
+        }
+      }
 
       setConfig((prevConfig) => {
         const nextConfig: PlatformConfig = {
@@ -835,6 +859,45 @@ export default function App() {
     phoneOrWhatsapp: false,
   });
   const [activeToast, setActiveToast] = useState<ToastData | null>(null);
+  const [leadPdfProposalPreview, setLeadPdfProposalPreview] =
+    useState<NexoStructuredPdfProposal | null>(null);
+  const [isGeneratingLeadProposalPdf, setIsGeneratingLeadProposalPdf] =
+    useState(false);
+
+  const handleGenerateProposalFromForm = useCallback(async () => {
+    setIsGeneratingLeadProposalPdf(true);
+    try {
+      const proposalData = await generateProposal({
+        businessName:
+          businessName.trim() || 'Mi Comercio en Mexicali',
+        contactName:
+          contactName.trim() || 'Propietario / Dirección Comercial',
+        businessType:
+          businessType.trim() || 'Comercio y Servicios en Mexicali',
+        productsOrServices:
+          productsOrServices.trim() ||
+          businessType.trim() ||
+          'Catálogo Digital y Pedidos por WhatsApp',
+        phoneOrWhatsapp: phoneOrWhatsapp.trim() || '686 281 3710',
+        interestedSolution:
+          interestedSolution || 'Paquete NEXO NEGOCIO EN CRECIMIENTO',
+        needDescription:
+          needDescription.trim() ||
+          'Implementar Mini App Comercial iOS 27, Catálogo Editable y Placa NFC de Mostrador en Mexicali.',
+      });
+      setLeadPdfProposalPreview(proposalData);
+    } finally {
+      setIsGeneratingLeadProposalPdf(false);
+    }
+  }, [
+    businessName,
+    contactName,
+    businessType,
+    productsOrServices,
+    phoneOrWhatsapp,
+    interestedSolution,
+    needDescription,
+  ]);
 
   // Validación en tiempo real memoizada para evitar recálculos durante el scroll o interacciones ajenas al formulario
   const cleanLeadPhone = useMemo(
@@ -962,6 +1025,17 @@ export default function App() {
               const defSrv = DEFAULT_PLATFORM_CONFIG.services.find(
                 (s) => s.id === srv.id
               );
+              if (
+                defSrv &&
+                srv.id === 'google-business' &&
+                srv.title === 'Google Business Profile'
+              ) {
+                return {
+                  ...srv,
+                  ...defSrv,
+                  imageUrl: srv.imageUrl || defSrv.imageUrl,
+                };
+              }
               return {
                 ...defSrv,
                 ...srv,
@@ -980,6 +1054,18 @@ export default function App() {
             const nextConfig: PlatformConfig = {
               ...DEFAULT_PLATFORM_CONFIG,
               ...data.config,
+              heroVideoUrl:
+                !data.config.heroVideoUrl ||
+                data.config.heroVideoUrl ===
+                  '/src/assets/videos/mexicali_hero_loop.mp4'
+                  ? DEFAULT_PLATFORM_CONFIG.heroVideoUrl
+                  : data.config.heroVideoUrl,
+              showcaseVideoUrl:
+                !data.config.showcaseVideoUrl ||
+                data.config.showcaseVideoUrl ===
+                  '/src/assets/videos/mexicali_hero_loop.mp4'
+                  ? DEFAULT_PLATFORM_CONFIG.showcaseVideoUrl
+                  : data.config.showcaseVideoUrl,
               officialWhatsapp:
                 data.config.officialWhatsapp &&
                 data.config.officialWhatsapp.trim().length > 0
@@ -1318,6 +1404,29 @@ export default function App() {
             : 'Lienzo Blanco Puro restaurado para resaltar todos los efectos iOS 27 Liquid Glass.',
         variant: 'info',
         durationMs: 3200,
+      });
+      return next;
+    });
+  }, []);
+
+  const handleToggleChristmasEffect = useCallback(() => {
+    setChristmasEffectEnabled((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('nexo_christmas_effect_enabled', String(next));
+      } catch {
+        // Ignorar errores de almacenamiento
+      }
+      setActiveToast({
+        id: `christmas-fx-${Date.now()}`,
+        title: next
+          ? 'Efecto Navideño Activado'
+          : 'Efecto Navideño Desactivado',
+        message: next
+          ? 'Nieve escarchada y luces navideñas activas en toda la experiencia.'
+          : 'Vista limpia sin nieve ni luces navideñas. Puedes reactivarlo cuando gustes.',
+        variant: 'info',
+        durationMs: 3000,
       });
       return next;
     });
@@ -1871,6 +1980,7 @@ export default function App() {
           data.error || 'No se pudo registrar la solicitud. Intenta de nuevo.'
         );
       } else {
+        trackCampaignEvent('lead');
         setActiveToast({
           id: `lead-success-${Date.now()}`,
           title: '¡Solicitud enviada con éxito!',
@@ -1998,6 +2108,7 @@ export default function App() {
         'mini-apps',
         'nexo-connect',
         'catalogos-digitales',
+        'nexo-tienda-virtual',
         'google-business',
       ],
       border: [
@@ -2011,12 +2122,15 @@ export default function App() {
         'nexo-reservas',
         'nexo-lealtad-resenas',
         'nexo-connect',
+        'nexo-smart-stand-360',
       ],
       growth: [
         'inteligencia-artificial',
         'automatizacion',
         'nexo-ads-launchpad',
         'nexo-b2b-industrial',
+        'nexo-smart-stand-360',
+        'nexo-tienda-virtual',
       ],
     };
 
@@ -2117,7 +2231,7 @@ export default function App() {
           })),
         ],
       },
-    });
+    }).replace(/</g, '\\u003c');
   }, [
     config.brandName,
     config.slogan,
@@ -2192,6 +2306,36 @@ export default function App() {
               Demostraciones
             </a>
             <a
+              href="#smart-stand-360"
+              onClick={(e) => {
+                e.preventDefault();
+                if (heroPreviewMode === 'mobile') {
+                  setHeroPreviewMode('web');
+                  setTimeout(() => scrollToSection('smart-stand-360'), 60);
+                } else {
+                  scrollToSection('smart-stand-360');
+                }
+              }}
+              className="hover:text-[#090C12] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+            >
+              Smart Stand 360
+            </a>
+            <a
+              href="#catalogo-commerce-360"
+              onClick={(e) => {
+                e.preventDefault();
+                if (heroPreviewMode === 'mobile') {
+                  setHeroPreviewMode('web');
+                  setTimeout(() => scrollToSection('catalogo-commerce-360'), 60);
+                } else {
+                  scrollToSection('catalogo-commerce-360');
+                }
+              }}
+              className="hover:text-[#090C12] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+            >
+              Catálogo 360
+            </a>
+            <a
               href="#constructor-en-vivo"
               onClick={(e) => {
                 e.preventDefault();
@@ -2250,6 +2394,40 @@ export default function App() {
             <MexicaliWeatherWidget themeMode={themeMode} />
             <button
               type="button"
+              onClick={() => setIsOfficialQrOpen(true)}
+              aria-label="Ver y descargar Código QR Oficial NEXO"
+              title="Código QR Oficial NEXO"
+              className="inline-flex items-center justify-center h-8 w-8 rounded-2xl bg-white/78 hover:bg-white/95 backdrop-blur-2xl saturate-180 border border-slate-200/90 hover:border-sky-300/80 shadow-[inset_0_1px_1px_rgba(255,255,255,0.9),0_4px_14px_-4px_rgba(2,132,199,0.16)] text-slate-700 hover:text-[#0284C7] transition-all cursor-pointer shrink-0"
+            >
+              <QrCode className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={handleToggleChristmasEffect}
+              aria-pressed={christmasEffectEnabled}
+              aria-label={
+                christmasEffectEnabled
+                  ? 'Desactivar Efecto Navideño'
+                  : 'Activar Efecto Navideño'
+              }
+              title={
+                christmasEffectEnabled
+                  ? 'Efecto Navideño activo (nieve y luces) · Toca para desactivar'
+                  : 'Activar Efecto Navideño (nieve y luces)'
+              }
+              className={`relative inline-flex items-center justify-center h-8 w-8 rounded-2xl backdrop-blur-2xl saturate-180 border transition-all cursor-pointer shrink-0 ${
+                christmasEffectEnabled
+                  ? 'bg-sky-50/90 hover:bg-white border-sky-300/90 text-[#0284C7] shadow-[inset_0_1px_1px_rgba(255,255,255,0.95),0_4px_14px_-3px_rgba(2,132,199,0.28)]'
+                  : 'bg-white/78 hover:bg-white/95 border-slate-200/90 hover:border-sky-300/80 text-slate-500 hover:text-[#0284C7] shadow-[inset_0_1px_1px_rgba(255,255,255,0.9),0_4px_14px_-4px_rgba(2,132,199,0.16)]'
+              }`}
+            >
+              <Snowflake className="h-3.5 w-3.5" />
+              {christmasEffectEnabled && (
+                <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-rose-500 ring-1 ring-white" />
+              )}
+            </button>
+            <button
+              type="button"
               onClick={handleToggleThemeMode}
               aria-label={
                 themeMode === 'amoled'
@@ -2276,6 +2454,7 @@ export default function App() {
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackCampaignEvent('whatsapp')}
                 aria-label={`Contactar por WhatsApp Oficial (${config.officialWhatsapp})`}
                 title={`WhatsApp Oficial (${config.officialWhatsapp})`}
                 className="relative inline-flex items-center justify-center h-9 w-9 rounded-2xl bg-[#25D366] hover:bg-[#1EBE5D] text-white border border-emerald-300/60 shadow-[inset_0_1px_1px_rgba(255,255,255,0.45),0_4px_14px_-3px_rgba(37,211,102,0.5)] transition-all duration-200 hover:scale-105 active:scale-95 shrink-0"
@@ -2639,6 +2818,18 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => {
+                          setAdminInitialTab('qr-nfc-studio');
+                          setIsAdminOpen(true);
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#090C12] text-[11px] font-extrabold inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
+                      >
+                        <QrCode className="h-3.5 w-3.5 shrink-0" />
+                        <span>Generar QR + Placa NFC Real</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
                           setAdminInitialTab('manual-uso');
                           setIsAdminOpen(true);
                         }}
@@ -2802,6 +2993,54 @@ export default function App() {
                     </div>
                   </div>
 
+                  <motion.div
+                    initial={
+                      prefersReducedMotion
+                        ? false
+                        : { opacity: 0, y: -12, scale: 0.96 }
+                    }
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={{
+                      duration: 0.85,
+                      delay: 0.15,
+                      ease: [0.16, 1, 0.3, 1],
+                    }}
+                    className="relative overflow-hidden inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-xl bg-sky-50/90 border border-[#38BDF8]/40 text-xs sm:text-sm font-mono font-extrabold tracking-wide text-[#0284C7] uppercase shadow-[0_8px_24px_-10px_rgba(2,132,199,0.45)]"
+                  >
+                    {!prefersReducedMotion && (
+                      <motion.span
+                        aria-hidden="true"
+                        initial={{ x: '-120%' }}
+                        animate={{ x: '220%' }}
+                        transition={{
+                          duration: 2.6,
+                          repeat: Infinity,
+                          repeatDelay: 3.2,
+                          ease: 'easeInOut',
+                        }}
+                        className="pointer-events-none absolute inset-y-0 w-16 -skew-x-12 bg-gradient-to-r from-transparent via-white/75 to-transparent"
+                      />
+                    )}
+                    <motion.span
+                      animate={
+                        prefersReducedMotion
+                          ? undefined
+                          : { scale: [1, 1.22, 1], rotate: [0, 12, 0] }
+                      }
+                      transition={{
+                        duration: 2.4,
+                        repeat: Infinity,
+                        ease: 'easeInOut',
+                      }}
+                      className="inline-flex shrink-0"
+                    >
+                      <Sparkles className="h-4 w-4 text-[#0284C7]" />
+                    </motion.span>
+                    <span className="relative z-10">
+                      Nexo Digital llegando a Mexicali en 2027
+                    </span>
+                  </motion.div>
+
                   <h1 className="font-display text-3xl sm:text-4xl xl:text-[2.65rem] font-extrabold tracking-tight text-[#090C12] leading-[1.12]">
                     {config.heroHeadline}
                   </h1>
@@ -2810,25 +3049,71 @@ export default function App() {
                     {config.heroSubheadline}
                   </p>
 
-                  {/* Storyboard Visual Ilustrado en 3 Pasos con Fotos Reales */}
+                  {/* Escaparate Visual Fotográfico Flagship en Portada (Carga Prioritaria Instantánea en Móvil y Escritorio) */}
+                  <div
+                    onClick={() => scrollToSection('constructor-en-vivo')}
+                    className="group relative rounded-3xl overflow-hidden border-2 border-[#38BDF8]/50 bg-[#050914] shadow-[0_20px_50px_-12px_rgba(2,132,199,0.38)] cursor-pointer"
+                  >
+                    <div className="relative h-48 sm:h-56 w-full overflow-hidden">
+                      <OptimizedImage
+                        src={
+                          config.heroImageUrl ||
+                          '/images/nexo_hero_showcase_1794681443581.webp'
+                        }
+                        alt="Escaparate digital NEXO DIGITAL MEXICALI con Mini App y Placa NFC"
+                        priority={true}
+                        width={960}
+                        height={540}
+                        className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#040812] via-[#040812]/45 to-black/15" />
+
+                      <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-950/85 border border-cyan-400/50 text-[10px] sm:text-[11px] font-mono font-extrabold text-cyan-300">
+                          <Radio className="h-3 w-3 text-cyan-400 animate-pulse" />
+                          <span>CHIP NFC 0.3s + MINI APP WHATSAPP</span>
+                        </span>
+                        <span className="px-2.5 py-1 rounded-full bg-emerald-400 text-slate-950 font-mono text-[10px] font-extrabold shadow-sm">
+                          0% COMISIONES · MXL
+                        </span>
+                      </div>
+
+                      <div className="absolute bottom-3 left-3.5 right-3.5 flex items-end justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="text-[10px] font-mono font-bold text-amber-300 uppercase tracking-wider">
+                            EXPERIENCIA REAL PARA COMERCIOS DE MEXICALI
+                          </div>
+                          <div className="font-display text-base sm:text-lg font-extrabold text-white leading-snug truncate">
+                            Menús, Citas, Catálogos MXN/USD y Placa NFC
+                          </div>
+                        </div>
+                        <span className="shrink-0 px-3 py-1.5 rounded-xl nexo-gold-cta text-xs font-extrabold inline-flex items-center gap-1 shadow-md">
+                          <span>Diseñar la Mía</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Storyboard Visual Ilustrado en 3 Pasos con Fotos Reales (Priority=true para carga en 0ms) */}
                   <div className="grid grid-cols-3 gap-2.5 pt-1">
                     {[
                       {
                         step: '1. Toca NFC / QR',
                         caption: 'En tu mostrador o mesa',
-                        img: '/src/assets/images/nexo_connect_nfc_qr_1794681447366.webp',
+                        img: '/images/nexo_connect_nfc_qr_1794681447366.webp',
                         onClick: () => setIsNfcGuideOpen(true),
                       },
                       {
                         step: '2. Ve Fotos y Precios',
                         caption: 'Catálogo MXN y USD',
-                        img: '/src/assets/images/floreria_sunflower_bouquet_1794721061173.webp',
+                        img: '/images/floreria_sunflower_bouquet_1794721061173.webp',
                         onClick: () => scrollToSection('demostraciones'),
                       },
                       {
                         step: '3. Pide a WhatsApp',
                         caption: 'Orden lista sin comisión',
-                        img: '/src/assets/images/nexo_gastronomy_pickup_mxl_1794725333268.webp',
+                        img: '/images/nexo_gastronomy_pickup_mxl_1794725333268.webp',
                         onClick: () => scrollToSection('simulador-whatsapp'),
                       },
                     ].map((card) => (
@@ -2838,12 +3123,13 @@ export default function App() {
                         onClick={card.onClick}
                         className="group text-left rounded-2xl nexo-obsidian-card overflow-hidden border border-slate-800 hover:border-[#38BDF8] transition-all cursor-pointer"
                       >
-                        <div className="relative h-20 sm:h-24 w-full overflow-hidden bg-slate-950">
+                        <div className="relative h-24 sm:h-28 w-full overflow-hidden bg-slate-950">
                           <OptimizedImage
                             src={card.img}
                             alt={card.step}
-                            width={280}
-                            height={160}
+                            priority={true}
+                            width={320}
+                            height={200}
                             className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
                           />
                           <div className="absolute inset-0 bg-gradient-to-t from-[#040812] via-[#040812]/30 to-transparent" />
@@ -3462,7 +3748,13 @@ export default function App() {
                                   <h3 className="font-display text-lg sm:text-xl font-bold text-white drop-shadow-xs line-clamp-2 min-h-[2.75rem] sm:min-h-[3.25rem] flex items-end">
                                     {service.title}
                                   </h3>
-                                  <p className="text-xs font-medium text-[#BAE6FD] line-clamp-1">
+                                  <p
+                                    className={`text-xs font-medium text-[#BAE6FD] ${
+                                      service.id === 'google-business'
+                                        ? 'line-clamp-2'
+                                        : 'line-clamp-1'
+                                    }`}
+                                  >
                                     {service.subtitle}
                                   </p>
                                 </div>
@@ -3482,20 +3774,38 @@ export default function App() {
                                 <h3 className="font-display text-lg sm:text-xl font-bold text-white line-clamp-2 min-h-[2.75rem] sm:min-h-[3.25rem] flex items-end">
                                   {service.title}
                                 </h3>
-                                <p className="text-xs font-medium text-[#BAE6FD] line-clamp-1">
+                                <p className="text-xs font-medium text-[#BAE6FD] line-clamp-2">
                                   {service.subtitle}
                                 </p>
                               </div>
                             )}
 
+                            {service.id === 'google-business' &&
+                              service.description && (
+                                <p className="text-xs text-[#CBD5E1] leading-relaxed">
+                                  {service.description}
+                                </p>
+                              )}
+
                             <div className="grid grid-cols-1 gap-2 flex-grow content-start">
-                              {service.features.slice(0, 2).map((feat, fIdx) => (
+                              {(service.id === 'google-business'
+                                ? service.features
+                                : service.features.slice(0, 2)
+                              ).map((feat, fIdx) => (
                                 <div
                                   key={fIdx}
-                                  className="flex items-center gap-2.5 text-xs text-[#E2E8F0] bg-white/[0.04] px-3.5 py-2.5 rounded-xl border border-white/10 min-h-[2.5rem]"
+                                  className="flex items-start gap-2.5 text-xs text-[#E2E8F0] bg-white/[0.04] px-3.5 py-2.5 rounded-xl border border-white/10 min-h-[2.5rem]"
                                 >
-                                  <CheckCircle2 className="h-3.5 w-3.5 text-[#38BDF8] shrink-0" />
-                                  <span className="line-clamp-1">{feat}</span>
+                                  <CheckCircle2 className="h-3.5 w-3.5 text-[#38BDF8] shrink-0 mt-0.5" />
+                                  <span
+                                    className={
+                                      service.id === 'google-business'
+                                        ? 'leading-snug'
+                                        : 'line-clamp-1'
+                                    }
+                                  >
+                                    {feat}
+                                  </span>
                                 </div>
                               ))}
                             </div>
@@ -3503,17 +3813,35 @@ export default function App() {
                         </div>
 
                         <div className="px-4 sm:px-5 py-3.5 mt-auto border-t border-[#CBD5E1]/15 flex items-center justify-between gap-2 shrink-0 min-h-[3.25rem]">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setInterestedSolution(service.title);
-                              scrollToSection('propuesta');
-                            }}
-                            className="text-xs font-bold text-[#BAE6FD] hover:text-[#38BDF8] inline-flex items-center gap-1.5 text-left cursor-pointer min-w-0"
-                          >
-                            <span className="truncate">Cotizar {service.title}</span>
-                            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#38BDF8]" />
-                          </button>
+                          {service.id === 'google-business' ? (
+                            <a
+                              href={`https://wa.me/${formatWhatsappDigits(
+                                config.officialWhatsapp || '686 281 3710'
+                              )}?text=${encodeURIComponent(
+                                'Hola, Nexo Digital Mexicali. Me interesa el servicio de Optimización Completa de Google Maps para mi negocio.'
+                              )}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-xs font-bold text-[#BAE6FD] hover:text-[#38BDF8] inline-flex items-center gap-1.5 text-left cursor-pointer min-w-0"
+                            >
+                              <span className="truncate">
+                                Cotizar Optimización Google Maps
+                              </span>
+                              <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#38BDF8]" />
+                            </a>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setInterestedSolution(service.title);
+                                scrollToSection('propuesta');
+                              }}
+                              className="text-xs font-bold text-[#BAE6FD] hover:text-[#38BDF8] inline-flex items-center gap-1.5 text-left cursor-pointer min-w-0"
+                            >
+                              <span className="truncate">Cotizar {service.title}</span>
+                              <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#38BDF8]" />
+                            </button>
+                          )}
 
                           <div className="flex items-center gap-1.5 shrink-0">
                             {(service.id === 'nexo-connect' ||
@@ -3750,6 +4078,99 @@ export default function App() {
                   isOpen={isPrimaryPlaqueDetailsOpen}
                   onClose={() => setIsPrimaryPlaqueDetailsOpen(false)}
                 />
+              </motion.div>
+
+              {/* BLOQUE DESTACADO iOS LIQUID GLASS: OPTIMIZACIÓN COMPLETA DE GOOGLE MAPS PARA NEGOCIOS EN MEXICALI */}
+              <motion.div
+                variants={revealCardVariants}
+                className="nexo-nfc-plaque group relative rounded-3xl p-6 sm:p-10 transition-all will-change-transform"
+              >
+                <div className="space-y-6">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="text-xs font-mono font-bold text-[#BAE6FD] tracking-wider uppercase">
+                      POSICIONAMIENTO LOCAL · MEXICALI, B.C. · MÓDULO D
+                    </div>
+                    <span className="nexo-nfc-badge inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold">
+                      <MapPin className="h-3.5 w-3.5 text-[#38BDF8]" />
+                      <span>Optimización Completa de Google Maps</span>
+                    </span>
+                  </div>
+
+                  <div className="space-y-2.5 max-w-4xl">
+                    <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-white">
+                      Optimización y Posicionamiento en Google Maps
+                    </h3>
+                    <p className="text-sm sm:text-base font-semibold text-[#BAE6FD] leading-relaxed">
+                      Convierte tu perfil de Google en tu mejor vendedor local para aparecer en los primeros lugares de Mexicali.
+                    </p>
+                    <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed pt-1">
+                      De nada sirve tener buenas reseñas si tu ficha en Google está incompleta, sin fotos o mal configurada. Dejamos tu perfil listo para que los clientes de Mexicali te encuentren primero y te contacten directo.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+                    {[
+                      'Verificación y blindaje de propiedad (nadie más podrá modificar tus datos).',
+                      'Configuración de categorías exactas para aparecer en búsquedas locales de Mexicali.',
+                      'Redacción estratégica con palabras clave de tus servicios y zonas de cobertura.',
+                      'Galería visual profesional (logotipo, portada y hasta 15 fotos optimizadas de tu negocio).',
+                      'Catálogo de servicios y botón de contacto directo a tu WhatsApp.',
+                      'Configuración de Preguntas Frecuentes (Q&A) y guía para responder reseñas y subir en el ranking.',
+                    ].map((point, idx) => (
+                      <div
+                        key={idx}
+                        className="flex items-start gap-3 rounded-2xl bg-white/[0.04] hover:bg-white/[0.07] p-4 border border-[#CBD5E1]/20 hover:border-[#38BDF8]/50 transition-colors"
+                      >
+                        <CheckCircle2 className="h-4 w-4 text-[#38BDF8] shrink-0 mt-0.5" />
+                        <span className="text-xs sm:text-sm text-[#E2E8F0] leading-relaxed">
+                          {point}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Sello de Protección y Cumplimiento Oficial con Políticas de Google Business Profile */}
+                  <div className="rounded-2xl bg-[#008cff]/10 border border-[#38BDF8]/35 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                    <div className="flex items-start gap-3">
+                      <ShieldCheck className="h-5 w-5 text-[#38BDF8] shrink-0 mt-0.5" />
+                      <div className="space-y-0.5">
+                        <div className="text-xs sm:text-sm font-extrabold text-white">
+                          Blindaje Oficial Anti-Suspensión Google Business Profile (100% White-Hat)
+                        </div>
+                        <p className="text-xs text-[#CBD5E1] leading-relaxed">
+                          Cuidamos el patrimonio digital de tu negocio en Mexicali cumpliendo al 100% las políticas oficiales de Google:{' '}
+                          <strong className="text-white">cero bloqueo de reseñas (Anti-Review Gating)</strong>,{' '}
+                          <strong className="text-white">cero compra de reseñas falsas o condicionadas a descuentos</strong> y{' '}
+                          <strong className="text-white">cero alteración ilegal del nombre comercial</strong> que cause suspensión de tu ficha.
+                        </p>
+                      </div>
+                    </div>
+                    <span className="shrink-0 px-3 py-1 rounded-full bg-[#38BDF8]/15 border border-[#38BDF8]/40 text-[11px] font-mono font-bold text-[#BAE6FD]">
+                      100% GOOGLE COMPLIANT
+                    </span>
+                  </div>
+
+                  <div className="pt-2 flex flex-wrap items-center justify-between gap-4 border-t border-[#CBD5E1]/15">
+                    <a
+                      href={`https://wa.me/${formatWhatsappDigits(
+                        config.officialWhatsapp || '686 281 3710'
+                      )}?text=${encodeURIComponent(
+                        'Hola, Nexo Digital Mexicali. Me interesa el servicio de Optimización Completa de Google Maps para mi negocio.'
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="nexo-gold-cta px-6 py-3.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all inline-flex items-center gap-2 cursor-pointer"
+                    >
+                      <MessageCircle className="h-4 w-4 shrink-0" />
+                      <span>Cotizar Optimización Google Maps</span>
+                      <ArrowUpRight className="h-4 w-4 shrink-0" />
+                    </a>
+
+                    <span className="text-xs font-mono text-[#CBD5E1]">
+                      Listo para negocios físicos, clínicas, talleres y restaurantes en Mexicali
+                    </span>
+                  </div>
+                </div>
               </motion.div>
             </motion.div>
           </section>
@@ -4219,42 +4640,21 @@ export default function App() {
                 </div>
               )}
 
-              {/* Tarjetas de demostración iOS 27 Liquid Glass con carga diferida por IntersectionObserver */}
+              {/* Tarjetas de demostración iOS 27 Liquid Glass con carga directa instantánea */}
               <motion.div
                 variants={revealContainerVariants}
                 className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-8 items-stretch"
               >
                 {activeDemos.map((demo) => {
-                  const isDemoCardVisible = Boolean(visibleDemoCardIds[demo.id]);
                   return (
                   <motion.div
                     variants={revealCardVariants}
                     key={demo.id}
                     data-demo-id={demo.id}
-                    ref={(node) => {
-                      demoCardElementsRef.current[demo.id] = node;
-                    }}
-                    className="nexo-obsidian-card rounded-3xl overflow-hidden flex flex-col justify-between transition-all will-change-transform"
+                    className="nexo-obsidian-card rounded-3xl overflow-hidden flex flex-col justify-between transition-all"
                   >
                     <div>
-                      {isDemoCardVisible ? (
-                        <DemoImageSlider demo={demo} variant="card" />
-                      ) : (
-                        <div
-                          aria-hidden="true"
-                          className="relative h-64 w-full bg-gradient-to-br from-[#060911] via-[#0B1222] to-[#0284C7]/20 overflow-hidden flex flex-col justify-between p-4 border-b border-white/10"
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="h-6 w-36 rounded-md bg-white/10 animate-pulse" />
-                            <span className="h-5 w-14 rounded-md bg-cyan-400/15 animate-pulse" />
-                          </div>
-                          <div className="space-y-2">
-                            <div className="h-3.5 w-28 rounded bg-cyan-300/20 animate-pulse" />
-                            <div className="h-5 w-48 rounded bg-white/15 animate-pulse" />
-                            <div className="h-3 w-64 rounded bg-white/10 animate-pulse" />
-                          </div>
-                        </div>
-                      )}
+                      <DemoImageSlider demo={demo} variant="card" />
 
                       {/* Barra del encargado / especialista real */}
                       {demo.ownerProfile && (
@@ -4306,20 +4706,13 @@ export default function App() {
                                   className="group cursor-pointer rounded-2xl bg-white/[0.04] hover:bg-[#0284C7]/15 overflow-hidden border border-[#CBD5E1]/20 hover:border-[#38BDF8] transition-all flex flex-col"
                                 >
                                   <div className="relative h-24 sm:h-28 w-full overflow-hidden bg-[#090C12]">
-                                    {isDemoCardVisible ? (
-                                      <OptimizedImage
-                                        src={item.imageUrl || demo.heroImage}
-                                        alt={item.name}
-                                        width={260}
-                                        height={160}
-                                        className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
-                                      />
-                                    ) : (
-                                      <div
-                                        aria-hidden="true"
-                                        className="h-full w-full bg-gradient-to-br from-[#0F172A] to-[#0284C7]/25 animate-pulse"
-                                      />
-                                    )}
+                                    <OptimizedImage
+                                      src={item.imageUrl || demo.heroImage}
+                                      alt={item.name}
+                                      width={260}
+                                      height={160}
+                                      className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                    />
                                     <span className="absolute bottom-1.5 right-1.5 text-[11px] font-mono font-extrabold bg-slate-950/90 text-emerald-300 px-2 py-0.5 rounded-md border border-emerald-500/30">
                                       {item.examplePrice.replace(
                                         ' (Precio de ejemplo)',
@@ -4392,19 +4785,39 @@ export default function App() {
                 })}
               </motion.div>
 
-              {/* Ejemplo Interactivo en Vivo: Filtro Inteligente de Experiencia NFC (1★-3★ Buzón Directo a Gerencia / 4★-5★ Reseña Google Maps) */}
-              <NfcDirectReviewDemoSection
+              {/* Simulador Interactivo en Vivo: Experiencia NFC Oficial (Acceso Directo a Google Maps + Buzón Opcional a Gerencia) */}
+              <div id="simulador-nfc" className="scroll-mt-20">
+                <NfcDirectReviewDemoSection
+                  officialWhatsapp={config.officialWhatsapp}
+                  googleReviewsUrl={config.socialLinks?.googleReviewsUrl}
+                  isOwnerMode={
+                    platformViewRole === 'nuestro' && isOwnerPasswordVerified
+                  }
+                  onRequestThisSolution={({
+                    recommendedSolution,
+                    quoteSummary,
+                  }) => {
+                    setInterestedSolution(recommendedSolution);
+                    setNeedDescription(quoteSummary);
+                    scrollToSection('propuesta');
+                  }}
+                />
+              </div>
+
+              {/* Kit de 3 Herramientas de Cierre Comercial en Vivo: Auditoría Express Google Maps 15s + Comparador Antes/Después + Generador Gratis de Cartel QR al CRM */}
+              <NexoClosingToolkitSection
                 officialWhatsapp={config.officialWhatsapp}
-                googleReviewsUrl={config.socialLinks?.googleReviewsUrl}
-                isOwnerMode={
-                  platformViewRole === 'nuestro' && isOwnerPasswordVerified
-                }
-                onRequestThisSolution={({
+                brandName={config.brandName}
+                onApplyToolkitLeadToForm={({
+                  businessName: toolkitBizName,
+                  businessType: toolkitBizType,
                   recommendedSolution,
-                  quoteSummary,
+                  summaryText,
                 }) => {
+                  if (toolkitBizName) setBusinessName(toolkitBizName);
+                  if (toolkitBizType) setBusinessType(toolkitBizType);
                   setInterestedSolution(recommendedSolution);
-                  setNeedDescription(quoteSummary);
+                  setNeedDescription(summaryText);
                   scrollToSection('propuesta');
                 }}
               />
@@ -4412,45 +4825,97 @@ export default function App() {
           </section>
         )}
 
-        {/* 4.3 – 6. SECCIONES INTERACTIVAS BAJO EL PLIEGUE (CODE-SPLIT CON REACT.LAZY + MEMOIZED PROPS PARA CARGA < 0.3s Y CERO RE-RENDERS) */}
-        <Suspense fallback={null}>
-          {/* 4.3 CARRUSEL DE TESTIMONIOS Y CASOS DE ÉXITO REALES EN MEXICALI CON FRAMER MOTION */}
-          <BusinessTestimonials
-            onSelectTestimonialStrategy={handleSelectTestimonialStrategy}
-          />
+        {/* 4.25 NEXO SMART STAND 360 — PUBLICIDAD FÍSICA CONECTADA AL MUNDO DIGITAL */}
+        <NexoSmartStandSection
+          officialWhatsapp={config.officialWhatsapp}
+          onRequestSmartStandQuote={({
+            businessName: standBizName,
+            businessType: standBizType,
+            interestedSolution: standSolution,
+            needDescription: standNeed,
+          }) => {
+            if (standBizName) setBusinessName(standBizName);
+            if (standBizType) setBusinessType(standBizType);
+            setInterestedSolution(standSolution);
+            setNeedDescription(standNeed);
+            scrollToSection('propuesta');
+          }}
+        />
 
-          {/* 4.5 SIMULADOR INTERACTIVO DE WHATSAPP & AUTO-BUILDER POR GIRO COMERCIAL */}
-          <WhatsappInteractiveSection
-            config={config}
-            onSaveTemplateToPlaybook={handleSaveWhatsappTemplateToPlaybook}
-            onOpenAdminBuilder={handleOpenWhatsappBuilderAdmin}
-          />
+        {/* 4.28 NEXO PREMIUM COMMERCE CATALOG 360 — CATÁLOGO COMERCIAL EDITABLE */}
+        <NexoCommerceCatalogSection
+          officialWhatsapp={config.officialWhatsapp}
+        />
 
-          {/* 4.7 CALCULADORA INTERACTIVA DE RETORNO DE INVERSIÓN (ROI) + COTIZADOR WHATSAPP EDITABLE */}
-          <RoiCalculatorSection
+        {/* 4.3 – 6. SECCIONES INTERACTIVAS PRINCIPALES (CARGADAS DIRECTAMENTE PARA NAVEGACIÓN INSTANTÁNEA EN MÓVIL SIN HUECOS) */}
+        <BusinessTestimonials
+          onSelectTestimonialStrategy={handleSelectTestimonialStrategy}
+        />
+
+        <WhatsappInteractiveSection
+          config={config}
+          onSaveTemplateToPlaybook={handleSaveWhatsappTemplateToPlaybook}
+          onOpenAdminBuilder={handleOpenWhatsappBuilderAdmin}
+        />
+
+        <RoiCalculatorSection
+          officialWhatsapp={config.officialWhatsapp}
+          brandName={config.brandName}
+          onOpenAdmin={handleOpenGeneralAdmin}
+          onApplyRoiToLeadForm={handleApplyRoiSummaryToForm}
+        />
+
+        <BusinessPlaybooksSection
+          playbooks={activePlaybooks}
+          services={activeServices}
+          onApplyPlaybookToLeadForm={handleApplyRoiSummaryToForm}
+        />
+
+        {config.modules.nexoAi && (
+          <NexoAiSection
+            aiMode={aiMode}
+            faqs={config.faqs}
             officialWhatsapp={config.officialWhatsapp}
-            brandName={config.brandName}
-            onOpenAdmin={handleOpenGeneralAdmin}
-            onApplyRoiToLeadForm={handleApplyRoiSummaryToForm}
+            businessName={config.brandName}
+            cityLabel={config.cityLabel}
+            businessProfiles={[
+              {
+                id: 'nexo-main',
+                businessName: config.brandName,
+                businessType: 'Mini Apps Comerciales y Catálogos Digitales',
+                primaryOffer:
+                  'Mini App comercial con catálogo editable, placa QR/NFC y pedidos directos a WhatsApp',
+                targetLocations: `${config.cityLabel} (radio 5–7 km: Zona Dorada, Col. Nueva, Lázaro Cárdenas)`,
+                whatsappNumber: config.officialWhatsapp,
+                destinationUrl:
+                  'https://ais-pre-5otjsj5dwi6h6udt2gkhon-77939428326.us-east1.run.app/#catalogo-commerce-360',
+                currency: 'MXN',
+                differentiator:
+                  'Abre en 3 segundos sin instalar aplicaciones y con 0% de comisiones',
+              },
+              ...(config.demos || [])
+                .filter((d) => d.enabled)
+                .map((d) => ({
+                  id: `demo-${d.id}`,
+                  businessName: d.name,
+                  businessType: d.categoryLabel,
+                  primaryOffer:
+                    d.specialties?.[0] ||
+                    d.catalog?.[0]?.name ||
+                    d.tagline,
+                  targetLocations:
+                    d.coverageZones && d.coverageZones.length > 0
+                      ? d.coverageZones.join(', ')
+                      : d.fictionalLocation || config.cityLabel,
+                  whatsappNumber: d.whatsappDemoNumber || config.officialWhatsapp,
+                  destinationUrl: `https://ais-pre-5otjsj5dwi6h6udt2gkhon-77939428326.us-east1.run.app/#demostraciones`,
+                  currency: (d.id === 'dental' ? 'USD' : 'MXN') as 'MXN' | 'USD',
+                  differentiator: d.tagline,
+                })),
+            ]}
+            onApplySummaryToLeadForm={handleApplyAiSummaryToForm}
           />
-
-          {/* 4.9 MATRIZ GUARDADA DE GIROS COMERCIALES DE MEXICALI Y QUÉ LE CONVIENE A CADA UNO */}
-          <BusinessPlaybooksSection
-            playbooks={activePlaybooks}
-            services={activeServices}
-            onApplyPlaybookToLeadForm={handleApplyRoiSummaryToForm}
-          />
-
-          {/* 6. ASISTENTE VIRTUAL INTELIGENTE: NEXO AI */}
-          {config.modules.nexoAi && (
-            <NexoAiSection
-              aiMode={aiMode}
-              faqs={config.faqs}
-              officialWhatsapp={config.officialWhatsapp}
-              onApplySummaryToLeadForm={handleApplyAiSummaryToForm}
-            />
-          )}
-        </Suspense>
+        )}
 
         {/* 9. CONTENIDO EDUCATIVO COMPACTO: RESUMEN EJECUTIVO SIN REPETIR SOLUCIONES */}
         {config.modules.education && (
@@ -5288,15 +5753,31 @@ export default function App() {
                       </div>
                     </div>
 
-                    <button
-                      type="submit"
-                      disabled={isSubmittingLead}
-                      className="nexo-gold-cta w-full py-3.5 px-6 rounded-xl disabled:opacity-50 text-sm font-extrabold tracking-wide transition-all whitespace-nowrap cursor-pointer"
-                    >
-                      {isSubmittingLead
-                        ? 'REGISTRANDO SOLICITUD...'
-                        : 'SOLICITAR PROPUESTA'}
-                    </button>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        disabled={isGeneratingLeadProposalPdf}
+                        onClick={() => void handleGenerateProposalFromForm()}
+                        className="w-full py-3.5 px-5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-[#0284C7]/60 text-white disabled:opacity-50 text-xs sm:text-sm font-bold tracking-wide transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        <FileText className="h-4 w-4 text-cyan-400 shrink-0" />
+                        <span>
+                          {isGeneratingLeadProposalPdf
+                            ? 'GENERANDO PROPUESTA PDF...'
+                            : 'VISTA PREVIA PROPUESTA PDF'}
+                        </span>
+                      </button>
+
+                      <button
+                        type="submit"
+                        disabled={isSubmittingLead}
+                        className="nexo-gold-cta w-full py-3.5 px-6 rounded-xl disabled:opacity-50 text-xs sm:text-sm font-extrabold tracking-wide transition-all whitespace-nowrap cursor-pointer"
+                      >
+                        {isSubmittingLead
+                          ? 'REGISTRANDO SOLICITUD...'
+                          : 'SOLICITAR PROPUESTA'}
+                      </button>
+                    </div>
                   </form>
                 </motion.div>
               </motion.div>
@@ -5689,6 +6170,40 @@ export default function App() {
           )}
         </AnimatePresence>
       </div>
+
+      {/* Asistente Digital Interactivo Oficial NEXO (Embajador Flotante Multi-Negocio Aislado) */}
+      <NexoInteractiveAssistantWidget
+        config={config}
+        themeMode={themeMode}
+        isOwnerMode={platformViewRole === 'nuestro' && isOwnerPasswordVerified}
+        onNavigateToSection={scrollToSection}
+        onPrefillLeadForm={({ recommendedSolution, summaryText }) => {
+          setInterestedSolution(recommendedSolution);
+          setNeedDescription(summaryText);
+          scrollToSection('propuesta');
+        }}
+      />
+
+      {/* Modal de Vista Previa Estructurada de Propuesta Comercial PDF generada desde los datos del prospecto */}
+      <ProposalPdfPreviewModal
+        isOpen={Boolean(leadPdfProposalPreview)}
+        proposalData={leadPdfProposalPreview}
+        onClose={() => setLeadPdfProposalPreview(null)}
+      />
+
+      {/* Modal de Acceso Rápido al Código QR Oficial NEXO */}
+      <NexoOfficialQrModal
+        isOpen={isOfficialQrOpen}
+        onClose={() => setIsOfficialQrOpen(false)}
+        brandName={config.brandName}
+        officialWhatsapp={config.officialWhatsapp}
+      />
+
+      {/* Efecto Navideño global (nieve escarchada 60fps + guirnalda luminosa no intrusiva) */}
+      <ChristmasSeasonEffect
+        enabled={christmasEffectEnabled}
+        themeMode={themeMode}
+      />
 
       {/* Notificación flotante animada (Toast) para confirmaciones de solicitud y demostración */}
       <ToastNotification

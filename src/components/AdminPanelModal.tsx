@@ -5,11 +5,14 @@ import {
   CheckCircle2,
   Download,
   Eye,
+  FileText,
   Lock,
   MapPin,
+  Megaphone,
   MessageCircle,
   Palette,
   Plus,
+  QrCode,
   RotateCcw,
   Save,
   Search,
@@ -44,6 +47,13 @@ import { AdminSalesProjectionTool } from './AdminSalesProjectionTool.tsx';
 import { AdminWeeklyLeadsChart } from './AdminWeeklyLeadsChart.tsx';
 import { WhatsappAutoBuilder } from './WhatsappAutoBuilder.tsx';
 import { AdminMasterManualSection } from './AdminMasterManualSection.tsx';
+import { AdminQrNfcStudioSection } from './AdminQrNfcStudioSection.tsx';
+import { AdminCampaignsSection } from './AdminCampaignsSection.tsx';
+import {
+  generateProposal,
+  type NexoStructuredPdfProposal,
+} from '../utils/generateProposal.ts';
+import { ProposalPdfPreviewModal } from './ProposalPdfPreviewModal.tsx';
 
 interface AdminPanelModalProps {
   config: PlatformConfig;
@@ -61,7 +71,9 @@ interface AdminPanelModalProps {
     | 'sales-projection'
     | 'pwa-config'
     | 'brand-themes'
-    | 'manual-uso';
+    | 'manual-uso'
+    | 'qr-nfc-studio'
+    | 'campanas';
 }
 
 export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
@@ -88,6 +100,8 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
     | 'pwa-config'
     | 'brand-themes'
     | 'manual-uso'
+    | 'qr-nfc-studio'
+    | 'campanas'
   >(initialTab);
   const [draftConfig, setDraftConfig] = useState<PlatformConfig>(config);
 
@@ -120,6 +134,30 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
     useState<string | null>(null);
   const [saveMessage, setSaveMessage] = useState<string>('');
   const [isSaving, setIsSaving] = useState<boolean>(false);
+  const [crmPdfProposalPreview, setCrmPdfProposalPreview] =
+    useState<NexoStructuredPdfProposal | null>(null);
+  const [generatingLeadIdPdf, setGeneratingLeadIdPdf] = useState<string | null>(
+    null
+  );
+
+  const handleGenerateLeadPdfProposal = async (lead: LeadSubmission) => {
+    setGeneratingLeadIdPdf(lead.id);
+    try {
+      const proposalData = await generateProposal({
+        businessId: `crm_${lead.id}`,
+        businessName: lead.businessName,
+        contactName: lead.contactName,
+        businessType: lead.businessType,
+        productsOrServices: lead.productsOrServices || lead.businessType,
+        phoneOrWhatsapp: lead.phoneOrWhatsapp,
+        interestedSolution: lead.interestedSolution,
+        needDescription: lead.needDescription,
+      });
+      setCrmPdfProposalPreview(proposalData);
+    } finally {
+      setGeneratingLeadIdPdf(null);
+    }
+  };
 
   // Nueva entregable en paquete prioritario
   const [newGrowthFeature, setNewGrowthFeature] = useState('');
@@ -187,7 +225,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
       };
       if (!res.ok || !data.ok || !data.token) {
         setLoginError(
-          data.error || 'Clave incorrecta. Para esta demostración usa: NEXO2026'
+          data.error || 'Acceso denegado. Contraseña administrativa incorrecta.'
         );
       } else {
         setAdminToken(data.token);
@@ -784,24 +822,24 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                 Acceso Administrativo Protegido
               </h3>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Ingresa la clave administrativa configurada en el servidor (`ADMIN_PASSCODE`). Para evaluar esta demostración utiliza la clave:{' '}
-                <span className="font-mono font-semibold text-[#0284C7]">
-                  NEXO2026
-                </span>
+                Área restringida exclusivamente para dirección y administración de{' '}
+                <strong className="text-[#0A0F1D]">NEXO DIGITAL MEXICALI</strong>.
+                Ingresa tu contraseña privada para continuar.
               </p>
             </div>
 
             <form onSubmit={handleLogin} className="space-y-4 text-left">
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">
-                  Clave de acceso
+                  Contraseña de administrador
                 </label>
                 <input
                   type="password"
                   required
+                  autoFocus
                   value={passcodeInput}
                   onChange={(e) => setPasscodeInput(e.target.value)}
-                  placeholder="Ingresa NEXO2026"
+                  placeholder="Ingresa tu contraseña privada"
                   className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm focus:border-[#0284C7] focus:outline-none"
                 />
               </div>
@@ -810,135 +848,17 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                 <p className="text-xs text-rose-600 font-medium">{loginError}</p>
               )}
 
-              <div className="flex items-center gap-2">
-                <button
-                  type="submit"
-                  disabled={isLoggingIn}
-                  className="flex-1 py-2.5 px-4 rounded-xl bg-[#0A0F1D] hover:bg-slate-800 text-white text-xs font-semibold transition-colors whitespace-nowrap"
-                >
-                  {isLoggingIn ? 'Verificando...' : 'Entrar al Panel'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPasscodeInput('NEXO2026')}
-                  className="py-2.5 px-3 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-mono transition-colors whitespace-nowrap shrink-0"
-                >
-                  Autocompletar Demo
-                </button>
-              </div>
-
               <button
-                type="button"
-                onClick={async () => {
-                  setPasscodeInput('NEXO2026');
-                  setActiveTab('whatsapp-builder');
-                  setAdminToken('NEXO2026');
-                  await fetchLeads('NEXO2026');
-                }}
-                className="w-full py-2.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+                type="submit"
+                disabled={isLoggingIn}
+                className="w-full py-3 px-4 rounded-xl bg-[#0A0F1D] hover:bg-slate-800 text-white text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
               >
-                <Zap className="h-3.5 w-3.5" />
-                <span>
-                  Entrar en 1 clic directo al WhatsApp Auto-Builder (Demo)
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={async () => {
-                  setPasscodeInput('NEXO2026');
-                  setActiveTab('sales-projection');
-                  setAdminToken('NEXO2026');
-                  await fetchLeads('NEXO2026');
-                }}
-                className="w-full py-2.5 px-4 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-semibold transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <TrendingUp className="h-3.5 w-3.5" />
-                <span>
-                  Entrar en 1 clic a Proyección Mensual IA (¿Qué giro atacar?)
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={async () => {
-                  setPasscodeInput('NEXO2026');
-                  setActiveTab('prospectos');
-                  setShowMexicaliD3Map(true);
-                  setAdminToken('NEXO2026');
-                  await fetchLeads('NEXO2026');
-                }}
-                className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-cyan-500/40 text-cyan-300 text-xs font-semibold transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <MapPin className="h-3.5 w-3.5 text-cyan-400" />
-                <span>
-                  Entrar en 1 clic al Mapa Interactivo D3 de Zonas en Mexicali
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={async () => {
-                  setPasscodeInput('NEXO2026');
-                  setActiveTab('pwa-config');
-                  setAdminToken('NEXO2026');
-                }}
-                className="w-full py-2.5 px-4 rounded-xl bg-indigo-950 hover:bg-indigo-900 border border-indigo-400/40 text-indigo-200 text-xs font-semibold transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <Smartphone className="h-3.5 w-3.5 text-indigo-300" />
-                <span>
-                  Entrar en 1 clic a Configuración de PWA (Colores e Ícono)
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={async () => {
-                  setPasscodeInput('NEXO2026');
-                  setActiveTab('brand-themes');
-                  setAdminToken('NEXO2026');
-                }}
-                className="nexo-gold-cta w-full py-2.5 px-4 rounded-xl text-xs font-extrabold transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <Palette className="h-3.5 w-3.5" />
-                <span>
-                  Entrar en 1 clic a Temas de Marca (Colores Primario y Secundario)
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={async () => {
-                  setPasscodeInput('NEXO2026');
-                  setActiveTab('general');
-                  setAdminToken('NEXO2026');
-                }}
-                className="w-full py-2.5 px-4 rounded-xl bg-[#090C12] hover:bg-slate-900 border border-[#38BDF8]/60 text-[#BAE6FD] text-xs font-bold transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <Eye className="h-3.5 w-3.5 text-[#38BDF8]" />
-                <span>
-                  Entrar en 1 clic a Paleta de Alto Contraste (Modo Accesibilidad)
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={async () => {
-                  setPasscodeInput('NEXO2026');
-                  setActiveTab('manual-uso');
-                  setAdminToken('NEXO2026');
-                }}
-                className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#0284C7] to-cyan-600 hover:from-[#0369A1] hover:to-cyan-500 text-white text-xs font-extrabold transition-all inline-flex items-center justify-center gap-2 cursor-pointer shadow-md"
-              >
-                <BookOpen className="h-4 w-4" />
-                <span>
-                  Manual Maestro: Cómo Usar y Cómo Editar Todas las Funciones
-                </span>
+                {isLoggingIn ? 'Verificando acceso...' : 'Desbloquear Panel Administrativo'}
               </button>
             </form>
 
             <p className="text-[11px] text-slate-500 leading-relaxed border-t border-slate-200 pt-4">
-              Nota de arquitectura: Este panel guarda los cambios en el servidor backend. En un entorno comercial multiusuario en producción, debe conectarse a una base de datos persistente con autenticación individual por usuario.
+              Acceso protegido con verificación en el servidor. Ningún visitante externo puede ver ni modificar la configuración sin autorización.
             </p>
           </div>
         ) : (
@@ -1091,6 +1011,30 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                 >
                   <BookOpen className="h-3.5 w-3.5 text-cyan-300" />
                   <span>12. Manual: Cómo Usar y Editar Todo</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('qr-nfc-studio')}
+                  className={`px-3.5 py-2 rounded-lg text-xs font-extrabold transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                    activeTab === 'qr-nfc-studio'
+                      ? 'bg-amber-400 text-[#090C12] shadow-sm'
+                      : 'bg-amber-950 text-amber-200 hover:bg-amber-900 border border-amber-400/50'
+                  }`}
+                >
+                  <QrCode className="h-3.5 w-3.5 text-amber-300" />
+                  <span>13. Generar QR + Placa NFC Real</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('campanas')}
+                  className={`px-3.5 py-2 rounded-lg text-xs font-extrabold transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                    activeTab === 'campanas'
+                      ? 'bg-emerald-600 text-white shadow-sm'
+                      : 'bg-emerald-50 text-emerald-900 hover:bg-emerald-100 border border-emerald-200'
+                  }`}
+                >
+                  <Megaphone className="h-3.5 w-3.5" />
+                  <span>14. Campañas NEXO (UTM)</span>
                 </button>
               </div>
 
@@ -2089,33 +2033,83 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
               </div>
             )}
 
-            {/* TAB 3: Administrar Demostraciones y Catálogos (100% Editables) */}
+            {/* TAB 3: Administrar Demostraciones y Mini Apps de Clientes Alojadas (100% Editables) */}
             {activeTab === 'demos' && (
               <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200">
-                  <div>
+                  <div className="space-y-1 max-w-3xl">
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-mono font-bold text-emerald-700">
+                      <span>🔒 ALOJAMIENTO SEGURO GOOGLE CLOUD + FIREBASE SSL (HTTPS)</span>
+                    </div>
                     <h3 className="font-display text-base font-bold text-[#0A0F1D]">
-                      Laboratorio de Demostraciones Comerciales (NEXO DIGITAL EXPERIENCE LAB)
+                      Centro de Alojamiento de Mini Apps (Demos y Clientes Reales)
                     </h3>
-                    <p className="text-xs text-slate-600">
-                      Edita el nombre, giro, ubicación, horarios, WhatsApp, imagen de portada y todos los productos de cada demostración, o crea un nuevo giro comercial para proyectar un cliente en Mexicali.
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      Cada Mini App que crees aquí queda alojada de forma segura en tu nube con su propio enlace directo (<strong>/c/id-del-cliente</strong> o <strong>?cliente=id</strong>). Puedes entregarle ese enlace, su link corto y su placa NFC/QR a tu cliente sin pagar servidores extra.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={handleAddDemoBusiness}
-                    className="px-4 py-2.5 rounded-xl bg-[#0A0F1D] hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                    className="px-4 py-2.5 rounded-xl bg-[#0A0F1D] hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <Plus className="h-4 w-4" />
-                    <span>Crear Nueva Demostración</span>
+                    <span>+ Crear Nueva Mini App de Cliente</span>
                   </button>
                 </div>
 
-                {draftConfig.demos.map((demo, dIdx) => (
+                {draftConfig.demos.map((demo, dIdx) => {
+                  const baseOrigin =
+                    typeof window !== 'undefined' && window.location?.origin
+                      ? window.location.origin
+                      : 'https://ais-pre-5otjsj5dwi6h6udt2gkhon-77939428326.us-east1.run.app';
+                  const clientHostedUrl = `${baseOrigin}/c/${demo.id}`;
+                  return (
                   <div
                     key={demo.id}
                     className="rounded-2xl bg-white p-6 border border-slate-200 space-y-5"
                   >
+                    {/* Barra de Alojamiento y Enlace Directo del Cliente */}
+                    <div className="rounded-xl bg-slate-900 text-white p-3.5 flex flex-wrap items-center justify-between gap-3">
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="text-[10px] font-mono font-bold text-cyan-300 uppercase">
+                          🌐 LINK DE ALOJAMIENTO DIRECTO PARA ESTE CLIENTE (ABRE SU MINI APP AL INSTANTE)
+                        </div>
+                        <div className="text-xs font-mono text-slate-200 truncate">
+                          {clientHostedUrl}
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void navigator.clipboard?.writeText(clientHostedUrl);
+                            setSaveMessage(
+                              `✓ Link directo de "${demo.name}" copiado al portapapeles.`
+                            );
+                          }}
+                          className="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold cursor-pointer"
+                        >
+                          Copiar Link del Cliente
+                        </button>
+                        <a
+                          href={clientHostedUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-xs font-semibold"
+                        >
+                          Abrir Mini App
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('qr-nfc-studio')}
+                          className="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs font-bold cursor-pointer"
+                        >
+                          Generar su QR / NFC
+                        </button>
+                      </div>
+                    </div>
+
                     <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
                       <div className="space-y-1">
                         <input
@@ -2466,7 +2460,8 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                       ))}
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
 
@@ -3036,6 +3031,14 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                     </button>
                     <button
                       type="button"
+                      onClick={() => void handleSeedMexicaliZoneLeads()}
+                      className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+                    >
+                      <Zap className="h-3.5 w-3.5" />
+                      <span>Simular 10 Prospectos de Mexicali</span>
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setIsAddingManualLead((prev) => !prev)}
                       className="px-3.5 py-2 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
@@ -3300,8 +3303,18 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                 </div>
 
                 {leads.length === 0 ? (
-                  <div className="py-12 text-center text-sm text-slate-500">
-                    Aún no se han recibido solicitudes. Puedes usar el botón &ldquo;+ Registrar comercio visitado&rdquo; o &ldquo;Simular Flujo de 8 Semanas (Mexicali)&rdquo; arriba para probar la gráfica semanal Recharts.
+                  <div className="py-10 px-4 text-center space-y-3 rounded-2xl bg-slate-50 border border-dashed border-slate-300">
+                    <p className="text-sm text-slate-600 font-medium">
+                      Aún no hay prospectos cargados en la lista. Haz clic abajo para simular 10 comercios de Mexicali y probar todo el CRM en vivo:
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => void handleSeedMexicaliZoneLeads()}
+                      className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer shadow-sm"
+                    >
+                      <Zap className="h-4 w-4" />
+                      <span>Cargar 10 Prospectos de Prueba (Mexicali)</span>
+                    </button>
                   </div>
                 ) : (
                   <div className="space-y-4">
@@ -3387,6 +3400,21 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                             </div>
 
                             <div className="flex flex-wrap items-center gap-2 shrink-0">
+                              <button
+                                type="button"
+                                disabled={generatingLeadIdPdf === lead.id}
+                                onClick={() =>
+                                  void handleGenerateLeadPdfProposal(lead)
+                                }
+                                className="px-3 py-1.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] disabled:opacity-50 text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer shadow-xs"
+                              >
+                                <FileText className="h-3.5 w-3.5" />
+                                <span>
+                                  {generatingLeadIdPdf === lead.id
+                                    ? 'Generando PDF...'
+                                    : 'Generar Propuesta PDF'}
+                                </span>
+                              </button>
                               <button
                                 type="button"
                                 onClick={() => {
@@ -3644,9 +3672,35 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                 />
               </div>
             )}
+
+            {/* TAB 13: Estudio de Impresión QR Real + Grabado de Placa NFC NTAG215 */}
+            {activeTab === 'qr-nfc-studio' && (
+              <div className="space-y-6">
+                <AdminQrNfcStudioSection
+                  brandName={draftConfig.brandName}
+                  officialWhatsapp={draftConfig.officialWhatsapp}
+                />
+              </div>
+            )}
+
+            {/* TAB 14: Centro de Campañas NEXO (UTM, copies y métricas reales) */}
+            {activeTab === 'campanas' && (
+              <div className="space-y-6">
+                <AdminCampaignsSection
+                  officialWhatsapp={draftConfig.officialWhatsapp}
+                />
+              </div>
+            )}
           </div>
         )}
       </div>
+
+      {/* Modal de Vista Previa Estructurada de Propuesta Comercial PDF para prospectos del CRM */}
+      <ProposalPdfPreviewModal
+        isOpen={Boolean(crmPdfProposalPreview)}
+        proposalData={crmPdfProposalPreview}
+        onClose={() => setCrmPdfProposalPreview(null)}
+      />
     </div>
   );
 };

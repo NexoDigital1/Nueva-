@@ -24,31 +24,81 @@ interface MexicaliWeatherData {
   isLive: boolean;
 }
 
-const WEATHER_CACHE_KEY = 'nexo_mxl_weather_v1';
+const WEATHER_CACHE_KEY = 'nexo_mxl_weather_v3';
 const MEXICALI_LAT = 32.6245;
 const MEXICALI_LON = -115.4523;
 
-function getRealisticMexicaliFallback(): MexicaliWeatherData {
+function getMexicaliLocalTimeParts(): { hour: number; month: number; formattedTime: string } {
   const now = new Date();
-  const hour = now.getHours();
-  const month = now.getMonth(); // 0-11
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Tijuana',
+      hour: 'numeric',
+      month: 'numeric',
+      hour12: false,
+    }).formatToParts(now);
+    const hourVal = Number(parts.find((p) => p.type === 'hour')?.value ?? now.getHours());
+    const monthVal = Number(parts.find((p) => p.type === 'month')?.value ?? now.getMonth() + 1) - 1;
+    const formattedTime = now.toLocaleTimeString('es-MX', {
+      timeZone: 'America/Tijuana',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    return {
+      hour: Number.isNaN(hourVal) ? now.getHours() : hourVal % 24,
+      month: Number.isNaN(monthVal) ? now.getMonth() : monthVal,
+      formattedTime,
+    };
+  } catch {
+    return {
+      hour: now.getHours(),
+      month: now.getMonth(),
+      formattedTime: now.toLocaleTimeString('es-MX', {
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+    };
+  }
+}
+
+function getRealisticMexicaliFallback(): MexicaliWeatherData {
+  const { hour, month, formattedTime } = getMexicaliLocalTimeParts();
   const isDay = hour >= 6 && hour < 19;
 
-  // Clima realista de Mexicali según mes y hora del día
+  // Rango térmico real en Mexicali (mínima de madrugada a 5-6 AM y máxima de tarde a 3-4 PM) por mes
+  const monthlyMinMaxC: ReadonlyArray<readonly [number, number]> = [
+    [7, 21],  // Enero
+    [9, 23],  // Febrero
+    [12, 27], // Marzo
+    [15, 31], // Abril
+    [19, 36], // Mayo
+    [24, 42], // Junio
+    [28, 44], // Julio
+    [28, 43], // Agosto
+    [24, 39], // Septiembre
+    [17, 32], // Octubre
+    [10, 25], // Noviembre
+    [7, 20],  // Diciembre
+  ];
+
+  const [minTemp, maxTemp] = monthlyMinMaxC[month] ?? [10, 25];
+  // Curva diurna horaria (0:00 a 23:00): mínimo a las 5:00-6:00 AM, pico a las 15:00 PM
+  const hourlyProgression = [
+    0.2, 0.16, 0.12, 0.08, 0.04, 0.0, 0.02, 0.1, 0.25, 0.45, 0.65, 0.8,
+    0.9, 0.96, 1.0, 1.0, 0.92, 0.78, 0.6, 0.48, 0.38, 0.32, 0.26, 0.22,
+  ];
+  const factor = hourlyProgression[hour] ?? 0.3;
+  const baseTemp = Math.round(minTemp + (maxTemp - minTemp) * factor);
   const isSummer = month >= 4 && month <= 8;
-  const baseTemp = isSummer ? (isDay ? 42 : 31) : isDay ? 27 : 18;
 
   return {
     temperatureC: baseTemp,
-    humidity: isSummer ? 22 : 28,
-    apparentTemperatureC: isSummer ? baseTemp + 2 : baseTemp,
-    windSpeedKmh: 11,
+    humidity: isDay ? (isSummer ? 20 : 32) : isSummer ? 30 : 58,
+    apparentTemperatureC: baseTemp <= 12 ? baseTemp - 2 : isSummer ? baseTemp + 2 : baseTemp,
+    windSpeedKmh: isDay ? 11 : 7,
     weatherCode: 0,
     isDay,
-    updatedAt: now.toLocaleTimeString('es-MX', {
-      hour: '2-digit',
-      minute: '2-digit',
-    }),
+    updatedAt: formattedTime,
     isLive: false,
   };
 }
@@ -83,13 +133,14 @@ export const MexicaliWeatherWidget: React.FC<MexicaliWeatherWidgetProps> = React
   const isAmoled = themeMode === 'amoled';
   const [weather, setWeather] = useState<MexicaliWeatherData>(() => {
     try {
+      sessionStorage.removeItem('nexo_mxl_weather_v1');
       const cached = sessionStorage.getItem(WEATHER_CACHE_KEY);
       if (cached) {
         const parsed = JSON.parse(cached) as {
           data: MexicaliWeatherData;
           timestamp: number;
         };
-        if (Date.now() - parsed.timestamp < 10 * 60 * 1000) {
+        if (Date.now() - parsed.timestamp < 5 * 60 * 1000) {
           return parsed.data;
         }
       }
@@ -118,37 +169,60 @@ export const MexicaliWeatherWidget: React.FC<MexicaliWeatherWidgetProps> = React
     const timeoutId = window.setTimeout(() => controller.abort(), 5000);
 
     try {
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${MEXICALI_LAT}&longitude=${MEXICALI_LON}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&timezone=America%2FTijuana`;
-      const response = await fetch(url, { signal: controller.signal });
-      if (!response.ok) throw new Error('Weather API response not ok');
+      // 1) Intentar primero desde el proxy local del servidor (/api/weather/mexicali) para evitar bloqueos en Safari/iOS y sincronizar todos los dispositivos
+      let liveData: MexicaliWeatherData | null = null;
+      try {
+        const serverRes = await fetch('/api/weather/mexicali', {
+          signal: controller.signal,
+        });
+        if (serverRes.ok) {
+          const parsed = (await serverRes.json()) as MexicaliWeatherData;
+          if (parsed && typeof parsed.temperatureC === 'number') {
+            liveData = parsed;
+          }
+        }
+      } catch {
+        // Si falla la ruta local, consultar directamente Open-Meteo
+      }
 
-      const json = (await response.json()) as {
-        current?: {
-          temperature_2m?: number;
-          relative_humidity_2m?: number;
-          apparent_temperature?: number;
-          weather_code?: number;
-          wind_speed_10m?: number;
-          is_day?: number;
-        };
-      };
+      // 2) Respaldo directo a Open-Meteo si el servidor aún no tenía lectura en vivo
+      if (!liveData) {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${MEXICALI_LAT}&longitude=${MEXICALI_LON}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&timezone=America%2FTijuana`;
+        const response = await fetch(url, { signal: controller.signal });
+        if (!response.ok) throw new Error('Weather API response not ok');
 
-      if (json.current && typeof json.current.temperature_2m === 'number') {
-        const liveData: MexicaliWeatherData = {
-          temperatureC: Math.round(json.current.temperature_2m),
-          humidity: Math.round(json.current.relative_humidity_2m ?? 26),
-          apparentTemperatureC: Math.round(
-            json.current.apparent_temperature ?? json.current.temperature_2m
-          ),
-          windSpeedKmh: Math.round(json.current.wind_speed_10m ?? 10),
-          weatherCode: json.current.weather_code ?? 0,
-          isDay: (json.current.is_day ?? 1) === 1,
-          updatedAt: new Date().toLocaleTimeString('es-MX', {
-            hour: '2-digit',
-            minute: '2-digit',
-          }),
-          isLive: true,
+        const json = (await response.json()) as {
+          current?: {
+            temperature_2m?: number;
+            relative_humidity_2m?: number;
+            apparent_temperature?: number;
+            weather_code?: number;
+            wind_speed_10m?: number;
+            is_day?: number;
+          };
         };
+
+        if (json.current && typeof json.current.temperature_2m === 'number') {
+          liveData = {
+            temperatureC: Math.round(json.current.temperature_2m),
+            humidity: Math.round(json.current.relative_humidity_2m ?? 26),
+            apparentTemperatureC: Math.round(
+              json.current.apparent_temperature ?? json.current.temperature_2m
+            ),
+            windSpeedKmh: Math.round(json.current.wind_speed_10m ?? 10),
+            weatherCode: json.current.weather_code ?? 0,
+            isDay: (json.current.is_day ?? 1) === 1,
+            updatedAt: new Date().toLocaleTimeString('es-MX', {
+              timeZone: 'America/Tijuana',
+              hour: '2-digit',
+              minute: '2-digit',
+            }),
+            isLive: true,
+          };
+        }
+      }
+
+      if (liveData) {
         setWeather(liveData);
         try {
           sessionStorage.setItem(
@@ -171,7 +245,7 @@ export const MexicaliWeatherWidget: React.FC<MexicaliWeatherWidgetProps> = React
     void fetchMexicaliWeather();
     const intervalId = window.setInterval(() => {
       void fetchMexicaliWeather();
-    }, 10 * 60 * 1000);
+    }, 5 * 60 * 1000);
     return () => window.clearInterval(intervalId);
   }, []);
 

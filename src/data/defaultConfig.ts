@@ -8,8 +8,8 @@ export const DEFAULT_PLATFORM_CONFIG: PlatformConfig = {
   heroSubheadline:
     'Mini App visual con tus fotos, precios MXN/USD, placa NFC + QR en mostrador y pedidos listos directo a tu WhatsApp.',
   heroImageUrl: '/src/assets/images/nexo_hero_showcase_1794681443581.jpg',
-  heroVideoUrl: '/src/assets/videos/mexicali_hero_loop.mp4',
-  showcaseVideoUrl: '/src/assets/videos/mexicali_hero_loop.mp4',
+  heroVideoUrl: '/assets/aistudio/Demostraci_n_e9f25915.mp4',
+  showcaseVideoUrl: '/assets/aistudio/Demostraci_n_e9f25915.mp4',
   showcaseVideoPosterUrl: '/src/assets/images/nexo_hero_showcase_1794681443581.jpg',
   showcaseVideoTitle: 'Recorrido Visual: Así se ve tu negocio con NEXO DIGITAL',
   showcaseVideoSubtitle:
@@ -167,17 +167,19 @@ export const DEFAULT_PLATFORM_CONFIG: PlatformConfig = {
       id: 'google-business',
       index: '04',
       code: 'D',
-      title: 'Google Business Profile',
-      subtitle: 'Configuración y optimización de tu ficha comercial en Google Maps y Búsqueda',
+      title: 'Optimización y Posicionamiento en Google Maps',
+      subtitle:
+        'Convierte tu perfil de Google en tu mejor vendedor local para aparecer en los primeros lugares de Mexicali.',
       description:
-        'Organizamos la presencia informativa de tu negocio para que los clientes locales encuentren tus datos actualizados cuando te buscan en Google.',
+        'De nada sirve tener buenas reseñas si tu ficha en Google está incompleta, sin fotos o mal configurada. Dejamos tu perfil listo para que los clientes de Mexicali te encuentren primero y te contacten directo.',
       imageUrl: '/src/assets/images/demo_auto_workshop_1794681443725.jpg',
       features: [
-        'Configuración de información comercial verificable',
-        'Actualización de horarios regulares y días festivos',
-        'Carga de fotografías de instalaciones, productos y servicios',
-        'Vinculación de ubicación en Google Maps y enlace a tu mini app',
-        'Orientación práctica sobre gestión y respuesta a reseñas de clientes',
+        'Verificación y blindaje de propiedad (nadie más podrá modificar tus datos).',
+        'Configuración de categorías exactas para aparecer en búsquedas locales de Mexicali.',
+        'Redacción estratégica con palabras clave de tus servicios y zonas de cobertura.',
+        'Galería visual profesional (logotipo, portada y hasta 15 fotos optimizadas de tu negocio).',
+        'Catálogo de servicios y botón de contacto directo a tu WhatsApp.',
+        'Configuración de Preguntas Frecuentes (Q&A) y guía para responder reseñas y subir en el ranking.',
       ],
       clarification:
         'Nota transparente: Nuestro servicio optimiza la calidad y exactitud de tu perfil comercial; no garantizamos posiciones específicas en los resultados de Google, ya que el orden depende de los algoritmos y la ubicación de cada usuario.',
@@ -323,6 +325,44 @@ export const DEFAULT_PLATFORM_CONFIG: PlatformConfig = {
         'Tarjetas de presentación inteligentes NFC para ingenieros y ejecutivos de ventas',
         'Contacto directo con departamento de compras y facturación',
       ],
+      enabled: true,
+    },
+    {
+      id: 'nexo-smart-stand-360',
+      index: '13',
+      code: 'M',
+      title: 'NEXO SMART STAND 360',
+      subtitle: 'Stand publicitario físico gran formato (Roll Up) con QR real, chip NFC y PDF para imprenta',
+      description:
+        'Publicidad física de alto impacto diseñada para recepción, talleres, mostradores y eventos. Conecta el stand directamente con tu Mini App y genera archivos PDF 1:1 listos para producción.',
+      imageUrl: '/src/assets/images/stand_char_mechanic_1797639462718.jpg',
+      features: [
+        'Personalización visual en vivo con 12 giros, logotipos y personaje fotográfico',
+        'Controles de tamaño de impresión (60×160 hasta 100×200 cm y medidas libres)',
+        'Fondos de banner intercambiables, imagen propia y guías de sangrado/corte',
+        'Código QR vectorial real + chip NFC opcional para abrir tu Mini App',
+        'Exportación PDF 1:1 lista para imprenta de gran formato',
+      ],
+      enabled: true,
+    },
+    {
+      id: 'nexo-tienda-virtual',
+      index: '14',
+      code: 'N',
+      title: 'Tienda Virtual NEXO',
+      subtitle: 'Comercio electrónico independiente con carrito, variantes, inventario y flujo completo de compra',
+      description:
+        'Tienda en línea propia e independiente para negocios que buscan vender con experiencia de e-commerce profesional desde celular, tableta y computadora, totalmente aislada por marca.',
+      imageUrl: '/src/assets/images/vs_hero_vereda_studio_1797971045757.jpg',
+      features: [
+        'Portada editorial, categorías, buscador y fichas individuales con variantes',
+        'Carrito persistente con control de cantidades, existencias y cálculo automático',
+        'Checkout guiado: datos del comprador, método de entrega, resumen y folio real',
+        'Validación de precios, inventario y costos de envío directamente en el servidor',
+        'Envío estructurado del pedido por canal configurable (WhatsApp o correo)',
+      ],
+      clarification:
+        'Demo funcional disponible sin cobros reales; lista para conectarse a pasarela de pagos, panel por cliente y dominio propio en producción.',
       enabled: true,
     },
   ],
@@ -1352,7 +1392,7 @@ export const DEFAULT_PLATFORM_CONFIG: PlatformConfig = {
     leadCapture: true,
   },
   aiKnowledgeNotes:
-    'ACTÚA COMO: Consultor Senior de Growth Marketing, Retorno de Inversión (ROI) y Competitividad Comercial especializado en el mercado de Mexicali, Baja California. PROHIBIDO responder como chatbot genérico: cada respuesta debe estructurarse como una asesoría ejecutiva enfocada en rentabilidad, diferenciación frente a la competencia local en Mexicali y recuperación rápida de la inversión (14 a 25 días). PILARES DE CONSULTORÍA: (1) MATEMÁTICA DE ROI Y FLUJO DE CAJA: demuestra con números cómo se paga solo el sistema subiendo +25% a +35% el ticket promedio mediante Combos Gancho (Módulo B), ahorrando el 30% de comisiones de apps de reparto con pedidos Pick-Up directos a WhatsApp (Módulos E + I), o recuperando la inversión con 1 a 8 clientes adicionales al mes. (2) COMPETITIVIDAD Y DOMINIO HIPERLOCAL EN MEXICALI: adapta la estrategia al corredor del negocio (Zona Dorada/Cetys, Col. Nueva/Zona Médica a 5 min de Garita Centro, Blvd. Lázaro Cárdenas, San Pedro, Nuevo Mexicali), al clima extremo de 50°C (Pick-Up express sin bajarse del auto y reservas sin filas) y al mercado fronterizo de Calexico, Imperial Valley y Yuma en USD (Módulo G: NEXO BORDERLESS). (3) AUTORIDAD 5★ EN GOOGLE MAPS: prescribe el sistema físico-digital NEXO CONNECT (Placa NFC + QR con Filtro Inteligente de Reputación: 4★–5★ van a Google Maps para superar a competidores locales; 1★–3★ van a Buzón Privado de Gerencia). Paquete estrella: NEXO NEGOCIO EN CRECIMIENTO (Módulos A–L). Nunca inventes precios no autorizados ni promesas irreales.',
+    'ACTÚA COMO: Consultor Senior de Growth Marketing, Retorno de Inversión (ROI) y Competitividad Comercial especializado en el mercado de Mexicali, Baja California. PROHIBIDO responder como chatbot genérico: cada respuesta debe estructurarse como una asesoría ejecutiva enfocada en rentabilidad, diferenciación frente a la competencia local en Mexicali y recuperación rápida de la inversión (14 a 25 días). PILARES DE CONSULTORÍA: (1) MATEMÁTICA DE ROI Y FLUJO DE CAJA: demuestra con números cómo se paga solo el sistema subiendo +25% a +35% el ticket promedio mediante Combos Gancho (Módulo B), ahorrando el 30% de comisiones de apps de reparto con pedidos Pick-Up directos a WhatsApp (Módulos E + I), o recuperando la inversión con 1 a 8 clientes adicionales al mes. (2) COMPETITIVIDAD Y DOMINIO HIPERLOCAL EN MEXICALI: adapta la estrategia al corredor del negocio (Zona Dorada/Cetys, Col. Nueva/Zona Médica a 5 min de Garita Centro, Blvd. Lázaro Cárdenas, San Pedro, Nuevo Mexicali), al clima extremo de 50°C (Pick-Up express sin bajarse del auto y reservas sin filas) y al mercado fronterizo de Calexico, Imperial Valley y Yuma en USD (Módulo G: NEXO BORDERLESS). (3) AUTORIDAD 5★ EN GOOGLE MAPS: prescribe el sistema físico-digital NEXO CONNECT (Placa NFC + QR con Filtro Inteligente de Reputación: 4★–5★ van a Google Maps para superar a competidores locales; 1★–3★ van a Buzón Privado de Gerencia). Paquete estrella: NEXO NEGOCIO EN CRECIMIENTO (Módulos A–N, incluyendo NEXO SMART STAND 360 y Tienda Virtual NEXO). Nunca inventes precios no autorizados ni promesas irreales.',
   miniAppMasterStyle: {
     styleName: 'Arquitectura iOS 27 Liquid Glass · Cian & Titanio Cromo',
     layoutDensity: 'editorial-2col',

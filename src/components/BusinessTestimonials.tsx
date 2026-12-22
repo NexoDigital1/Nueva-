@@ -241,6 +241,37 @@ export const BusinessTestimonials: React.FC<BusinessTestimonialsProps> = React.m
           </motion.div>
         </motion.div>
 
+        {/* Bloque Consultivo iOS Liquid Glass: Nuestra Filosofía y Cómo Ayudamos a tu Negocio */}
+        <motion.div
+          variants={reveal.fadeUpItem}
+          className="nexo-obsidian-card rounded-3xl p-5 sm:p-7 border border-[#38BDF8]/30 shadow-xl"
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+            <div className="lg:col-span-8 space-y-3">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#38BDF8]/15 border border-[#38BDF8]/35 text-[#BAE6FD] text-[11px] font-mono font-bold tracking-wider uppercase">
+                <Sparkles className="h-3.5 w-3.5 text-[#38BDF8]" />
+                <span>NUESTRO ENFOQUE CON TU NEGOCIO EN MEXICALI</span>
+              </div>
+              <p className="text-sm sm:text-base font-bold text-white leading-relaxed">
+                En <span className="text-[#38BDF8]">NEXO DIGITAL</span> ayudamos a negocios como el tuyo a fortalecer su presencia digital y atraer nuevas oportunidades comerciales.
+              </p>
+              <p className="text-xs sm:text-sm text-[#E2E8F0] leading-relaxed">
+                Podemos desarrollar una estrategia de marketing personalizada, crear una mini app comercial para mostrar tus servicios, incorporar herramientas de inteligencia artificial y organizar el seguimiento de tus prospectos.
+              </p>
+            </div>
+
+            <div className="lg:col-span-4 rounded-2xl bg-white/[0.05] border border-[#38BDF8]/30 p-4 sm:p-5 space-y-2">
+              <div className="flex items-center gap-2 text-xs font-mono font-extrabold text-[#BAE6FD] uppercase">
+                <CheckCircle2 className="h-4 w-4 text-[#38BDF8] shrink-0" />
+                <span>PASO A PASO CONTIGO</span>
+              </div>
+              <p className="text-xs sm:text-sm text-white font-medium leading-relaxed">
+                Primero conocemos tu negocio y sus necesidades. Después diseñamos una solución adaptada a tus objetivos para ayudarte a crecer.
+              </p>
+            </div>
+          </div>
+        </motion.div>
+
         {/* Píldoras Rápidas por Giro para saltar directo al caso */}
         <motion.div
           variants={reveal.fadeUpItem}

@@ -173,12 +173,11 @@ export const NfcDirectReviewDemoSection: React.FC<
         <div className="lg:col-span-6 space-y-5">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#008cff]/15 border border-[#00d2ff]/30 text-[#00d2ff] text-xs font-mono font-bold tracking-wider uppercase">
             <span className="h-2 w-2 rounded-full bg-[#00d2ff] animate-pulse shadow-[0_0_8px_#00d2ff]" />
-            <span>EJEMPLO INTERACTIVO EN VIVO · MÓDULO NFC + GOOGLE MAPS</span>
+            <span>EJEMPLO INTERACTIVO EN VIVO · MÓDULO NFC + CUMPLIMIENTO OFICIAL GOOGLE</span>
           </div>
 
           <h3 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white leading-tight">
-            Filtro Inteligente de Experiencia, Reseñas 5★ y Buzón Directo a
-            Gerencia
+            Portal NFC de Reseñas en Google Maps y Buzón Directo a Gerencia (100% Seguro bajo Reglas de Google)
           </h3>
 
           <p className="text-sm sm:text-base text-[#9aa4b5] leading-relaxed">
@@ -187,34 +186,40 @@ export const NfcDirectReviewDemoSection: React.FC<
             <strong className="text-white">
               Placa o Tarjeta NFC Nexo Connect
             </strong>{' '}
-            en mostrador o mesa:
+            en mostrador o mesa, diseñado para{' '}
+            <strong className="text-[#00d2ff]">
+              proteger tu ficha de Google contra suspensiones
+            </strong>
+            :
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-4 space-y-1.5">
               <div className="flex items-center gap-2 text-xs font-extrabold text-amber-400">
                 <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
-                <span>SI CALIFICA 4★ O 5★ (FELIZ)</span>
+                <span>ACCESO LIBRE A GOOGLE MAPS (SIN BLOQUEOS)</span>
               </div>
               <p className="text-xs text-[#9aa4b5] leading-relaxed">
-                Lo invita en 1 toque a publicar su reseña en{' '}
-                <strong className="text-white">Google Maps</strong> para subir
-                tu posicionamiento local en Mexicali.
+                Invita en 1 toque a publicar su reseña en{' '}
+                <strong className="text-white">Google Maps</strong> con acceso
+                público siempre visible desde el primer segundo (cumpliendo la
+                norma <strong className="text-white">Anti-Review Gating</strong>{' '}
+                de Google).
               </p>
             </div>
 
             <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-4 space-y-1.5">
               <div className="flex items-center gap-2 text-xs font-extrabold text-[#00d2ff]">
                 <ShieldCheck className="h-4 w-4 text-[#00d2ff]" />
-                <span>SI CALIFICA 1★ A 3★ (ALERTA)</span>
+                <span>ATENCIÓN A GERENCIA + CERO INCENTIVOS PROHIBIDOS</span>
               </div>
               <p className="text-xs text-[#9aa4b5] leading-relaxed">
-                Abre un{' '}
+                Ofrece un{' '}
                 <strong className="text-white">
-                  Buzón de Atención Directa a Gerencia
+                  Buzón Opcional de Atención Directa a Gerencia
                 </strong>{' '}
-                para resolver el detalle en privado hoy mismo (100% compliant
-                con políticas de Google).
+                para resolver cualquier detalle al instante, sin bloquear la
+                reseña pública ni condicionar descuentos a cambio de estrellas.
               </p>
             </div>
           </div>
@@ -274,7 +279,7 @@ export const NfcDirectReviewDemoSection: React.FC<
               onClick={() =>
                 onRequestThisSolution({
                   recommendedSolution: 'NEXO CONNECT: QR + NFC',
-                  quoteSummary: `Me interesa integrar el Sistema NFC de Experiencia, Reseñas Google Maps 5★ y Buzón Directo a Gerencia para "${
+                  quoteSummary: `Me interesa integrar el Sistema NFC de Experiencia, Reseñas Google Maps (100% seguro bajo reglas de Google) y Buzón Directo a Gerencia para "${
                     selectedBusinessName.trim() || 'Mi Negocio en Mexicali'
                   }".`,
                 })
@@ -325,7 +330,7 @@ export const NfcDirectReviewDemoSection: React.FC<
               </div>
             </header>
 
-            {/* PANTALLA 1: Selector de 1 a 5 Estrellas */}
+            {/* PANTALLA 1: Selector de 1 a 5 Estrellas + Acceso Directo Siempre Visible a Google Maps */}
             {activeView === 'rating' && (
               <section className="animate-fadeIn">
                 <h4 className="text-[21px] font-bold leading-snug tracking-tight text-center text-[#f5f7fa] mb-2.5">
@@ -374,7 +379,7 @@ export const NfcDirectReviewDemoSection: React.FC<
                   })}
                 </div>
 
-                <div className="min-h-[32px] flex justify-center items-center mb-2">
+                <div className="min-h-[32px] flex justify-center items-center mb-3">
                   <span
                     className={`text-[13px] font-semibold px-3.5 py-1 rounded-full border transition-all ${
                       currentHighlightedStars > 0
@@ -384,15 +389,28 @@ export const NfcDirectReviewDemoSection: React.FC<
                   >
                     {currentHighlightedStars > 0
                       ? RATING_LABELS[currentHighlightedStars]
-                      : 'Toca una estrella para calificar'}
+                      : 'Toca una estrella para continuar'}
                   </span>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-[#646e80]">
-                  <span>Prueba tocar 1★–3★ o 4★–5★</span>
-                  <span className="text-[#00d2ff] font-mono">
-                    Ruteo inteligente
-                  </span>
+                {/* Acceso directo y sin restricciones a Google Maps desde la Pantalla 1 (Cumplimiento Google Anti-Review Gating) */}
+                <div className="mt-3 pt-3 border-t border-white/10 flex flex-col gap-2">
+                  <a
+                    href={resolvedGoogleUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full py-2.5 px-4 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/15 text-xs font-semibold text-[#f5f7fa] flex items-center justify-center gap-1.5 transition-all"
+                  >
+                    <MapPin className="w-3.5 h-3.5 text-[#00d2ff]" />
+                    <span>Publicar reseña directamente en Google Maps</span>
+                    <ExternalLink className="w-3 h-3 opacity-75" />
+                  </a>
+                  <div className="flex items-center justify-between text-[11px] text-[#646e80] px-1">
+                    <span>Acceso libre sin bloqueo de reseñas</span>
+                    <span className="text-[#00d2ff] font-mono">
+                      100% Google Compliant
+                    </span>
+                  </div>
                 </div>
               </section>
             )}

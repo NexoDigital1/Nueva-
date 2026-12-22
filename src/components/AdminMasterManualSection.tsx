@@ -24,7 +24,8 @@ export type AdminTabKey =
   | 'sales-projection'
   | 'pwa-config'
   | 'brand-themes'
-  | 'manual-uso';
+  | 'manual-uso'
+  | 'qr-nfc-studio';
 
 interface AdminMasterManualSectionProps {
   onNavigateToTab: (tab: AdminTabKey) => void;
@@ -146,17 +147,17 @@ const MASTER_FEATURE_GUIDES: FeatureGuideItem[] = [
     number: '05',
     category: 'ventas',
     categoryLabel: 'Herramientas de Venta en Vivo',
-    title: 'Catálogo de 12 Soluciones y Módulos Digitales (Módulos A – L)',
+    title: 'Catálogo de 14 Soluciones y Módulos Digitales (Módulos A – N)',
     locationInApp: 'Sección Soluciones (#soluciones)',
     summary:
-      'Presenta los 12 servicios modulares de NEXO DIGITAL (Mini App, Catálogo Editable, Placa NFC, Google Maps, Pedidos WhatsApp, Reservas, Tarjeta Digital, Reseñas 5★, Menú Pick-Up, etc.).',
+      'Presenta los 14 servicios modulares de NEXO DIGITAL (Mini App, Catálogo Editable, Placa NFC, Google Maps, Pedidos WhatsApp, Reservas, Tarjeta Digital, Reseñas 5★, Menú Pick-Up, Smart Stand 360, Tienda Virtual, etc.).',
     howToUseSteps: [
       'Usa los filtros superiores (Esenciales, Frontera MX/USD, Captación Local, Crecimiento) para mostrar solo los módulos que le interesan al cliente.',
       'Haz clic en "Cotizar esta solución" en cualquier tarjeta para pre-llenar el formulario de contacto con ese servicio.',
     ],
     howToEditSteps: [
       'En este Panel Privado, abre la pestaña "2. Servicios".',
-      'En cada uno de los 12 servicios puedes editar su código, título, subtítulo, descripción, imagen, lista de beneficios (features) o desactivarlo con la casilla "Habilitado" si temporalmente no deseas ofrecerlo.',
+      'En cada uno de los 14 servicios puedes editar su código, título, subtítulo, descripción, imagen, lista de beneficios (features) o desactivarlo con la casilla "Habilitado" si temporalmente no deseas ofrecerlo.',
       'Al terminar, haz clic en "Guardar Cambios".',
     ],
     targetAdminTab: 'modulos',
@@ -341,6 +342,52 @@ const MASTER_FEATURE_GUIDES: FeatureGuideItem[] = [
     proTipMexicali:
       'Lleva la aplicación instalada en la pantalla de inicio de tu celular para abrirla a pantalla completa como app nativa cuando visites negocios en Mexicali.',
   },
+  {
+    id: 'alojamiento-clientes-links-anuncios-qr-nfc',
+    number: '14',
+    category: 'ventas',
+    categoryLabel: 'Alojamiento de Clientes, QR y Anuncios',
+    title: 'Dónde Alojar Mini Apps Vendidas (/c/cliente), Links de Anuncios y Entrega de QR + Placa NFC',
+    locationInApp: 'Pestaña 4. Demos + Pestaña 13. Generar QR + Placa NFC Real + Simulador en Vivo',
+    summary:
+      'Tu base sólida para cuando vendas tu primera Mini App: cada cliente se aloja gratis y seguro (con candado SSL https://) dentro de tu nube Google Cloud + Firebase Firestore con su propio enlace independiente (/c/id-del-cliente), o en Vercel/Cloudflare conectado a tu GitHub para clientes VIP con dominio propio.',
+    howToUseSteps: [
+      'PASO 1 (Dar de alta al cliente): Entra a la pestaña "4. Demos", haz clic en "+ Crear Nueva Mini App de Cliente", pon el nombre de su negocio, su WhatsApp, dirección, fotos y precios, y dale a "Guardar Cambios".',
+      'PASO 2 (Obtener su link seguro alojado): Arriba de la ficha de ese cliente en la pestaña "4. Demos" verás una barra oscura con su enlace directo (ej. tu-app/c/id-del-cliente). Toca "Copiar Link del Cliente": al abrir ese enlace en cualquier celular se abre directamente la Mini App de ese cliente a pantalla completa.',
+      'PASO 3 (Crear link corto profesional para sus redes o tus anuncios): Para tus campañas ya tienes activos https://is.gd/nexodigitalmexicali y https://is.gd/nexodigitalmxl. Si quieres crearle un link corto limpio a tu cliente (ej. is.gd/tacoslarumorosa), abre el botón verde "Guardar QR en mi Teléfono" en la portada, escribe el alias y toca "Crear Link".',
+      'PASO 4 (Entregar su QR en alta definición y grabar su Placa NFC NTAG215): Entra a la pestaña "13. Generar QR + Placa NFC Real", pega el link del cliente, descarga su QR en PNG (1200×1200 px) o su Placa Completa imprimible, y toca "Grabar en Chip NTAG215" desde Chrome en Android (o con la app gratuita NFC Tools en iPhone) acercando el sticker o placa física.',
+    ],
+    howToEditSteps: [
+      'Si el cliente te pide cambiar un precio, horario o agregar una promoción meses después, solo entra a "4. Demos", modifica el precio en su ficha y presiona "Guardar Cambios": su Mini App, su código QR y su placa NFC se actualizan al instante sin volver a imprimir nada.',
+      'Cuando tengas un cliente VIP que quiera su propio dominio .com independiente, puedes exportar tu respaldo desde tu repositorio de GitHub hacia Vercel o Cloudflare Pages sin costo de servidor.',
+    ],
+    targetAdminTab: 'qr-nfc-studio',
+    targetAdminTabLabel: 'Ir a 13. Generar QR + Placa NFC',
+    proTipMexicali:
+      'El código QR y el chip NFC nunca caducan porque apuntan al enlace del cliente: puedes cobrarle una póliza opcional de actualización de catálogo o temporada (Navidad, San Valentín, Verano 50°C) en 2 minutos desde tu celular.',
+  },
+  {
+    id: 'video-ilustrativo-publicacion-deploy',
+    number: '15',
+    category: 'diseno',
+    categoryLabel: 'Diseño y Textos Principales',
+    title: 'Cómo Cambiar el Video Ilustrativo y Publicar Actualizaciones (Deploy / GitHub)',
+    locationInApp: 'Sección Video (#video-demo) + Pestaña 1. Portada y Secciones',
+    summary:
+      'Controla el video ilustrativo con locución (que se detiene automáticamente al terminar los 15 segundos o al bajar por la página) y explica cómo actualizar el enlace público externo cada vez que hagas mejoras.',
+    howToUseSteps: [
+      'El visitante puede tocar "Activar Audio" en el reproductor para escuchar la locución comercial o tocar cualquiera de las 4 escenas a la derecha (00:00, 00:04, 00:08, 00:11) para saltar directo a ese momento del video.',
+      'El video se detiene solo al finalizar y también se pausa automáticamente si el usuario sigue bajando por la página.',
+    ],
+    howToEditSteps: [
+      'Para cambiar el video desde la app: desbloquea "Nuestro Control" (794613), ve a la sección del video y toca "Subir mi video MP4 / MOV" o pega un enlace en "1. Portada y Secciones".',
+      'IMPORTANTE para que tus cambios se vean en otros teléfonos (enlace publicado): cada vez que hagamos mejoras nuevas aquí en AI Studio, haz clic en el botón "Deploy / Update" (el ícono del cohete arriba a la derecha) para publicar la nueva versión en tu enlace público.',
+    ],
+    targetAdminTab: 'general',
+    targetAdminTabLabel: 'Ir a 1. Portada y Secciones',
+    proTipMexicali:
+      'La plataforma limpia automáticamente la caché vieja de los teléfonos (v9) en cuanto haces Deploy, asegurando que tus clientes siempre vean las fotos y el video más recientes a 60 FPS.',
+  },
 ];
 
 export const AdminMasterManualSection: React.FC<AdminMasterManualSectionProps> = ({
@@ -378,22 +425,22 @@ export const AdminMasterManualSection: React.FC<AdminMasterManualSectionProps> =
               <span>MANUAL PRIVADO DEL PROPIETARIO · 100% OCULTO PARA CLIENTES</span>
             </div>
             <h3 className="font-display text-xl sm:text-2xl font-bold text-white">
-              Guía Maestra de Todas las Funciones: Cómo Usarlas y Cómo Editarlas
+              Guía Maestra de Todas las Funciones: Cómo Usarlas, Alojar Clientes y Editarlas
             </h3>
             <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
-              Aquí tienes el inventario completo de las <strong>13 funciones</strong> de tu plataforma <strong>NEXO DIGITAL MEXICALI</strong> con instrucciones paso a paso para demostrarlas frente a tus clientes y botones directos para editarlas cuando quieras.
+              Aquí tienes el inventario completo de las <strong>15 funciones</strong> de tu plataforma <strong>NEXO DIGITAL MEXICALI</strong> con instrucciones claras paso a paso para vender, alojar Mini Apps de clientes de forma segura y entregar placas NFC + QR.
             </p>
           </div>
 
-          {/* Tarjeta recordatorio de tus 2 contraseñas privadas */}
+          {/* Tarjeta recordatorio de tus 2 contraseñas privadas y links de anuncios */}
           <div className="rounded-xl bg-slate-900/95 border border-cyan-500/40 p-4 space-y-2 shrink-0">
             <div className="flex items-center gap-2 text-xs font-mono font-bold text-cyan-300">
               <KeyRound className="h-4 w-4 text-cyan-400" />
-              <span>TUS ACCESOS PRIVADOS</span>
+              <span>TUS ACCESOS Y LINKS OFICIALES</span>
             </div>
             <div className="space-y-1 text-xs text-slate-200">
               <div>
-                • <strong>Desbloquear &ldquo;Nuestro Control&rdquo; en portada:</strong>{' '}
+                • <strong>Clave &ldquo;Nuestro Control&rdquo; en portada:</strong>{' '}
                 <code className="px-2 py-0.5 rounded bg-slate-950 border border-slate-700 text-cyan-300 font-mono font-bold">
                   794613
                 </code>
@@ -404,6 +451,45 @@ export const AdminMasterManualSection: React.FC<AdminMasterManualSectionProps> =
                   NEXO2026
                 </code>
               </div>
+              <div>
+                • <strong>Links para Anuncios:</strong>{' '}
+                <code className="px-2 py-0.5 rounded bg-slate-950 border border-emerald-500/40 text-emerald-300 font-mono font-bold">
+                  https://is.gd/nexodigitalmexicali
+                </code>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* GUÍA RÁPIDA EN 4 PASOS: QUÉ HACER CUANDO VENDAS TU PRIMERA MINI APP */}
+        <div className="rounded-xl bg-emerald-950/40 border border-emerald-400/40 p-4 space-y-2.5">
+          <div className="text-xs font-mono font-extrabold text-emerald-300 uppercase tracking-wider">
+            🚀 BASE SÓLIDA: LOS 4 PASOS CLAROS CUANDO VENDAS TU PRIMERA MINI APP EN MEXICALI
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div className="rounded-lg bg-slate-900/90 border border-slate-800 p-3 space-y-1">
+              <div className="font-bold text-cyan-300">Paso 1 · Crear Cliente</div>
+              <p className="text-slate-300 leading-relaxed">
+                Ve a la pestaña <strong>&ldquo;4. Demos&rdquo;</strong>, toca <strong>&ldquo;+ Crear Nueva Mini App de Cliente&rdquo;</strong>, sube sus productos, fotos y WhatsApp y dale a <strong>Guardar Cambios</strong>.
+              </p>
+            </div>
+            <div className="rounded-lg bg-slate-900/90 border border-slate-800 p-3 space-y-1">
+              <div className="font-bold text-cyan-300">Paso 2 · Alojamiento Seguro</div>
+              <p className="text-slate-300 leading-relaxed">
+                Queda alojada gratis con candado <strong>HTTPS</strong> en tu nube Google Cloud + Firebase. Copia su link directo (<strong>/c/id-del-cliente</strong>) desde la barra negra de su ficha.
+              </p>
+            </div>
+            <div className="rounded-lg bg-slate-900/90 border border-slate-800 p-3 space-y-1">
+              <div className="font-bold text-cyan-300">Paso 3 · Link Corto y QR HD</div>
+              <p className="text-slate-300 leading-relaxed">
+                Ve a <strong>&ldquo;13. Generar QR + Placa NFC&rdquo;</strong>, pega el link del cliente y descarga su <strong>QR HD (1200 px)</strong> o su Placa Completa lista para imprimir en acrílico.
+              </p>
+            </div>
+            <div className="rounded-lg bg-slate-900/90 border border-slate-800 p-3 space-y-1">
+              <div className="font-bold text-cyan-300">Paso 4 · Grabar Chip NFC</div>
+              <p className="text-slate-300 leading-relaxed">
+                En esa misma pestaña 13 toca <strong>&ldquo;Grabar en Chip NTAG215&rdquo;</strong> (o usa la app gratuita <em>NFC Tools</em> en iPhone) y acerca el sticker o placa física para entregarla lista.
+              </p>
             </div>
           </div>
         </div>
@@ -423,20 +509,20 @@ export const AdminMasterManualSection: React.FC<AdminMasterManualSectionProps> =
           <div className="rounded-xl bg-slate-900/80 border border-slate-800 p-3.5 space-y-1">
             <div className="font-bold text-emerald-300 flex items-center gap-1.5">
               <CheckCircle2 className="h-3.5 w-3.5" />
-              <span>2. Cómo guardar tus cambios permanentes</span>
+              <span>2. Cómo guardar y publicar cambios (Deploy)</span>
             </div>
             <p className="text-slate-300 leading-relaxed">
-              Después de editar cualquier texto, precio, servicio o demo en este panel, presiona el botón azul <strong>&ldquo;Guardar Cambios&rdquo;</strong> arriba a la derecha.
+              Presiona <strong>&ldquo;Guardar Cambios&rdquo;</strong> arriba a la derecha en este panel. Si hicimos cambios de código en AI Studio, dale al botón <strong>&ldquo;Deploy&rdquo;</strong> (cohete arriba a la derecha).
             </p>
           </div>
 
           <div className="rounded-xl bg-slate-900/80 border border-slate-800 p-3.5 space-y-1">
             <div className="font-bold text-amber-300 flex items-center gap-1.5">
               <BookOpen className="h-3.5 w-3.5" />
-              <span>3. Cómo respaldar tu configuración</span>
+              <span>3. Cómo respaldar en JSON y GitHub</span>
             </div>
             <p className="text-slate-300 leading-relaxed">
-              Arriba a la derecha tienes los botones <strong>&ldquo;Exportar JSON&rdquo;</strong> (descarga una copia de seguridad) y <strong>&ldquo;Restaurar Inicial&rdquo;</strong> por si deseas volver a los textos originales.
+              Usa <strong>&ldquo;Exportar JSON&rdquo;</strong> arriba a la derecha para descargar una copia de seguridad de tus clientes y configuración en cualquier momento.
             </p>
           </div>
         </div>
@@ -450,16 +536,16 @@ export const AdminMasterManualSection: React.FC<AdminMasterManualSectionProps> =
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Buscar función (ej. WhatsApp, NFC, Colores, Precios, NEXO AI, Demos, CRM)..."
+            placeholder="Buscar instrucción (ej. Alojar cliente, QR, NFC, Anuncios, Video, WhatsApp, Precios)..."
             className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm focus:border-[#0284C7] focus:outline-none"
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
           {[
-            { id: 'all', label: 'Todas (13)' },
-            { id: 'ventas', label: 'Ventas y Demos' },
-            { id: 'diseno', label: 'Diseño, Textos y Colores' },
+            { id: 'all', label: 'Todas (15)' },
+            { id: 'ventas', label: 'Ventas, Clientes y QR/NFC' },
+            { id: 'diseno', label: 'Diseño, Video y Colores' },
             { id: 'ia', label: 'NEXO AI' },
             { id: 'crm', label: 'CRM y WhatsApp' },
           ].map((cat) => (

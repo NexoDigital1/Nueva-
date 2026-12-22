@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import QRCode from 'qrcode';
 import {
   ArrowRight,
   Check,
   CheckCircle2,
   Copy,
+  Download,
   Globe,
   MapPin,
   MessageCircle,
@@ -11,6 +13,7 @@ import {
   Plus,
   QrCode,
   Radio,
+  Share2,
   ShoppingBag,
   Smartphone,
   Sparkles,
@@ -20,6 +23,7 @@ import {
   WandSparkles,
   Wifi,
   WifiOff,
+  X,
   Zap,
 } from 'lucide-react';
 import { OFFICIAL_NEXO_EMBLEM_SRC } from './NexoLogo.tsx';
@@ -51,7 +55,7 @@ const GIRO_PRESETS: GiroPresetConfig[] = [
     sampleBusinessName: 'Asadero & Tacos La Rumorosa',
     tagline: 'Menú digital interactivo · Pick-up y pedidos directo a cocina sin 30% de comisión',
     colonia: 'Zona Dorada / Blvd. Cetys',
-    coverImage: '/src/assets/images/nexo_gastronomy_pickup_mxl_1794725333268.webp',
+    coverImage: '/images/nexo_gastronomy_pickup_mxl_1794725333268.webp',
     accentHex: '#F59E0B',
     ctaLabel: 'Enviar Pedido a Cocina por WhatsApp',
     items: [
@@ -66,7 +70,7 @@ const GIRO_PRESETS: GiroPresetConfig[] = [
     sampleBusinessName: 'Border Dental & Medical Studio',
     tagline: 'Atención bilingüe ES/EN · Pacientes de Mexicali, Calexico e Imperial Valley',
     colonia: 'Centro Histórico / Garita Calexico',
-    coverImage: '/src/assets/images/nexo_borderless_medical_mxl_1794725331292.webp',
+    coverImage: '/images/nexo_borderless_medical_mxl_1794725331292.webp',
     accentHex: '#00E5FF',
     ctaLabel: 'Agendar Valoración por WhatsApp',
     items: [
@@ -81,7 +85,7 @@ const GIRO_PRESETS: GiroPresetConfig[] = [
     sampleBusinessName: 'Lumina Hair & Spa Studio',
     tagline: 'Agenda de citas 24/7 sin llamadas perdidas · Catálogo visual con precios claros',
     colonia: 'San Pedro / Campestre',
-    coverImage: '/src/assets/images/floreria_luxury_hatbox_roses_1794721061981.webp',
+    coverImage: '/images/floreria_luxury_hatbox_roses_1794721061981.webp',
     accentHex: '#EC4899',
     ctaLabel: 'Reservar Mi Cita por WhatsApp',
     items: [
@@ -96,7 +100,7 @@ const GIRO_PRESETS: GiroPresetConfig[] = [
     sampleBusinessName: 'Baja Cool A/C & Mecánica Express',
     tagline: 'Recepción por placa NFC · Diagnóstico y cotización inmediata al celular del cliente',
     colonia: 'Blvd. Lázaro Cárdenas',
-    coverImage: '/src/assets/images/auto_ac_service_mexicali_1794721058955.webp',
+    coverImage: '/images/auto_ac_service_mexicali_1794721058955.webp',
     accentHex: '#38BDF8',
     ctaLabel: 'Apartar Rampa de Diagnóstico',
     items: [
@@ -111,7 +115,7 @@ const GIRO_PRESETS: GiroPresetConfig[] = [
     sampleBusinessName: 'Florería & Regalos Aura Cachanilla',
     tagline: 'Catálogo con fotos reales · Pedidos a domicilio y dedicatoria lista en 1 minuto',
     colonia: 'Colonia Nueva / Justo Sierra',
-    coverImage: '/src/assets/images/floreria_sunflower_bouquet_1794721061173.webp',
+    coverImage: '/images/floreria_sunflower_bouquet_1794721061173.webp',
     accentHex: '#10B981',
     ctaLabel: 'Pedir a Domicilio por WhatsApp',
     items: [
@@ -208,6 +212,7 @@ export const LiveBusinessMiniAppPreviewer: React.FC<
     null
   );
   const [copiedSummary, setCopiedSummary] = useState<boolean>(false);
+  const [liveQrDataUrl, setLiveQrDataUrl] = useState<string>('');
   const [editableItems, setEditableItems] = useState<CustomPreviewItem[]>(
     GIRO_PRESETS[0].items
   );
@@ -351,6 +356,154 @@ export const LiveBusinessMiniAppPreviewer: React.FC<
     editableItems,
   ]);
 
+  useEffect(() => {
+    let mounted = true;
+    QRCode.toDataURL(whatsappDirectUrl, {
+      width: 1000,
+      margin: 2,
+      errorCorrectionLevel: 'H',
+      color: {
+        dark: '#060A14',
+        light: '#FFFFFF',
+      },
+    })
+      .then((url) => {
+        if (mounted) setLiveQrDataUrl(url);
+      })
+      .catch(() => {
+        // Fallback silencioso
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [whatsappDirectUrl]);
+
+  const [showQrSaveModal, setShowQrSaveModal] = useState<boolean>(false);
+  const [qrTargetMode, setQrTargetMode] = useState<'app' | 'whatsapp'>('app');
+  const [officialAppQrDataUrl, setOfficialAppQrDataUrl] = useState<string>(
+    '/qr-nexo-digital-mexicali.png'
+  );
+  const [qrSaveNotice, setQrSaveNotice] = useState<string>('');
+  const [selectedAdLink, setSelectedAdLink] = useState<string>(
+    'https://is.gd/nexodigitalmexicali'
+  );
+  const [copiedAdLink, setCopiedAdLink] = useState<string>('');
+  const [customSlugInput, setCustomSlugInput] = useState<string>('');
+  const [isCreatingAdLink, setIsCreatingAdLink] = useState<boolean>(false);
+
+  const handleCopyAdLink = async (linkToCopy: string) => {
+    try {
+      await navigator.clipboard.writeText(linkToCopy);
+      setCopiedAdLink(linkToCopy);
+      setQrSaveNotice(`✓ Link profesional copiado: ${linkToCopy}`);
+      setTimeout(() => setCopiedAdLink(''), 3500);
+    } catch {
+      // Fallback
+    }
+  };
+
+  const handleCreateCustomAdLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const slug = customSlugInput
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_]/g, '');
+    if (!slug || slug.length < 4) {
+      setQrSaveNotice('Escribe al menos 4 letras o números para tu link (ej. nexomxl2026).');
+      return;
+    }
+    setIsCreatingAdLink(true);
+    try {
+      const res = await fetch('/api/create-ad-link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          targetUrl:
+            'https://ais-pre-5otjsj5dwi6h6udt2gkhon-77939428326.us-east1.run.app',
+          customSlug: slug,
+        }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { shortUrl?: string; note?: string };
+        if (data.shortUrl) {
+          setSelectedAdLink(data.shortUrl);
+          setCustomSlugInput('');
+          await handleCopyAdLink(data.shortUrl);
+          if (data.note) {
+            setQrSaveNotice(`${data.note} Copiado: ${data.shortUrl}`);
+          }
+        }
+      }
+    } catch {
+      setQrSaveNotice('Usa https://is.gd/nexodigitalmexicali (ya activo y listo).');
+    } finally {
+      setIsCreatingAdLink(false);
+    }
+  };
+
+  useEffect(() => {
+    let mounted = true;
+    QRCode.toDataURL(selectedAdLink, {
+      width: 1200,
+      margin: 2,
+      errorCorrectionLevel: 'H',
+      color: {
+        dark: '#040812',
+        light: '#FFFFFF',
+      },
+    })
+      .then((url) => {
+        if (mounted) setOfficialAppQrDataUrl(url);
+      })
+      .catch(() => {
+        // Mantiene /qr-nexo-digital-mexicali.png como respaldo
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [selectedAdLink]);
+
+  const activeSaveQrUrl =
+    qrTargetMode === 'app'
+      ? officialAppQrDataUrl || '/qr-nexo-digital-mexicali.png'
+      : liveQrDataUrl || '/qr-nexo-digital-mexicali.png';
+
+  const handleSaveOrShareQrToPhone = async (dataUrl: string, filename: string) => {
+    try {
+      const response = await fetch(dataUrl);
+      const blob = await response.blob();
+      const file = new File([blob], filename, { type: 'image/png' });
+      const nav = navigator as Navigator & {
+        canShare?: (data?: ShareData) => boolean;
+      };
+      if (nav.share && nav.canShare && nav.canShare({ files: [file] })) {
+        await nav.share({
+          title: `Código QR · ${displayBusinessName}`,
+          text: `Escanea para abrir la Mini App de ${displayBusinessName}`,
+          files: [file],
+        });
+        setQrSaveNotice(
+          '✓ Menú del teléfono abierto: elige "Guardar Imagen" para guardarlo en tus Fotos.'
+        );
+        return;
+      }
+    } catch {
+      // Si el usuario cierra el menú nativo o usa escritorio, descargar archivo PNG directamente
+    }
+
+    const link = document.createElement('a');
+    link.download = filename;
+    link.href = dataUrl;
+    link.click();
+    setQrSaveNotice(
+      '✓ Código QR descargado en tu dispositivo (en iPhone también puedes mantener presionada la imagen 1 segundo y tocar "Guardar en Fotos").'
+    );
+  };
+
+  const handleDownloadLiveQr = () => {
+    setShowQrSaveModal(true);
+  };
+
   return (
     <section
       id="constructor-en-vivo"
@@ -446,6 +599,18 @@ export const LiveBusinessMiniAppPreviewer: React.FC<
               <Radio className="h-4 w-4 animate-pulse" />
               <span>Simular Escaneo NFC en Vivo</span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setQrSaveNotice('');
+                setShowQrSaveModal(true);
+              }}
+              className="px-3.5 py-2.5 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer shadow-lg transition-colors"
+            >
+              <Download className="h-4 w-4 text-emerald-300" />
+              <span>Guardar QR en mi Teléfono</span>
+            </button>
           </div>
         </div>
 
@@ -463,7 +628,7 @@ export const LiveBusinessMiniAppPreviewer: React.FC<
                   Carga plantilla real al instante
                 </span>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                 {GIRO_PRESETS.map((preset) => {
                   const isSelected = preset.id === selectedGiroId;
                   return (
@@ -479,15 +644,26 @@ export const LiveBusinessMiniAppPreviewer: React.FC<
                             }
                           : undefined
                       }
-                      className={`px-3 py-2.5 rounded-2xl text-left transition-all cursor-pointer border ${
+                      className={`rounded-2xl overflow-hidden text-left transition-all cursor-pointer border group ${
                         isSelected
                           ? 'bg-slate-900 text-white font-extrabold'
                           : 'bg-black/50 hover:bg-slate-900/70 text-slate-300 border-slate-800 font-semibold'
                       }`}
                     >
-                      <div className="text-xs truncate">{preset.label}</div>
-                      <div className="text-[10px] font-mono text-slate-400 truncate mt-0.5">
-                        {preset.colonia.split('/')[0]}
+                      <div className="relative h-14 w-full overflow-hidden">
+                        <img
+                          src={preset.coverImage}
+                          alt={preset.label}
+                          loading="lazy"
+                          className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/25 to-transparent" />
+                      </div>
+                      <div className="p-2.5">
+                        <div className="text-xs truncate">{preset.label}</div>
+                        <div className="text-[10px] font-mono text-slate-400 truncate mt-0.5">
+                          {preset.colonia.split('/')[0]}
+                        </div>
                       </div>
                     </button>
                   );
@@ -965,34 +1141,53 @@ export const LiveBusinessMiniAppPreviewer: React.FC<
                       </div>
                     </div>
 
-                    {/* QR Vectorial Escaneable + Icono Sensor NFC Central */}
-                    <div className="mx-auto w-36 h-36 rounded-2xl bg-white p-2.5 shadow-inner flex items-center justify-center relative">
-                      <QrCode className="w-full h-full text-[#090C12]" />
+                    {/* QR Vectorial Escaneable REAL + Icono Sensor NFC Central */}
+                    <div className="mx-auto w-40 h-40 rounded-2xl bg-white p-2 shadow-inner flex items-center justify-center relative">
+                      {liveQrDataUrl ? (
+                        <img
+                          src={liveQrDataUrl}
+                          alt={`Código QR escaneable de ${displayBusinessName}`}
+                          className="w-full h-full object-contain rounded-lg"
+                        />
+                      ) : (
+                        <QrCode className="w-full h-full text-[#090C12]" />
+                      )}
                       <div
                         style={{ backgroundColor: customAccentHex }}
-                        className="absolute h-9 w-9 rounded-xl flex items-center justify-center shadow-md border-2 border-white"
+                        className="absolute h-8 w-8 rounded-xl flex items-center justify-center shadow-md border-2 border-white"
                       >
-                        <Radio className="h-5 w-5 text-slate-950" />
+                        <Radio className="h-4 w-4 text-slate-950" />
                       </div>
                     </div>
 
                     <div className="text-[11px] font-semibold text-slate-200">
-                      &ldquo;Toca aquí con tu iPhone o Android para ver nuestro catálogo y pedir por WhatsApp&rdquo;
+                      &ldquo;Escanea este QR real con tu cámara o toca con NFC para pedir por WhatsApp&rdquo;
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={handleSimulateNfcTap}
-                    style={{
-                      backgroundColor: customAccentHex,
-                      color: '#040812',
-                    }}
-                    className="w-full py-3 rounded-2xl font-display text-xs font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer shadow-lg transition-transform active:scale-98"
-                  >
-                    <Radio className="h-4 w-4" />
-                    <span>Tocar Placa NFC para Abrir Mini App</span>
-                  </button>
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      onClick={handleSimulateNfcTap}
+                      style={{
+                        backgroundColor: customAccentHex,
+                        color: '#040812',
+                      }}
+                      className="w-full py-2.5 rounded-2xl font-display text-xs font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer shadow-lg transition-transform active:scale-98"
+                    >
+                      <Radio className="h-4 w-4" />
+                      <span>Tocar Placa NFC para Abrir Mini App</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleDownloadLiveQr}
+                      className="w-full py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-[11px] font-bold text-cyan-200 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Download className="h-3.5 w-3.5 text-cyan-300" />
+                      <span>Descargar este QR Real Listo para Imprimir (PNG)</span>
+                    </button>
+                  </div>
                 </div>
               ) : (
                 /* VISTA 1: MINI APP INTERACTIVA DEL NEGOCIO DEL USUARIO EN VIVO */
@@ -1182,6 +1377,199 @@ export const LiveBusinessMiniAppPreviewer: React.FC<
           </div>
         </div>
       </div>
+
+      {/* Modal Directo para Guardar el Código QR en Fotos del Teléfono (iPhone / Android) */}
+      {showQrSaveModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto"
+          onClick={() => setShowQrSaveModal(false)}
+        >
+          <div
+            className="relative w-full max-w-md rounded-3xl bg-[#070D1C] border border-cyan-500/40 p-5 sm:p-6 shadow-2xl text-center space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-800">
+              <div className="text-left">
+                <div className="text-[10px] font-mono font-extrabold text-cyan-300 uppercase">
+                  CÓDIGO QR OFICIAL HD (1200×1200 PX)
+                </div>
+                <h3 className="font-display text-base font-extrabold text-white">
+                  Guardar QR en tu Teléfono
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowQrSaveModal(false)}
+                className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 cursor-pointer"
+                aria-label="Cerrar modal de QR"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Selector: QR de la Mini App Web Completa vs QR Directo a WhatsApp */}
+            <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-950 border border-slate-800">
+              <button
+                type="button"
+                onClick={() => {
+                  setQrTargetMode('app');
+                  setQrSaveNotice('');
+                }}
+                className={`py-2 px-3 rounded-xl text-xs font-extrabold cursor-pointer transition-colors ${
+                  qrTargetMode === 'app'
+                    ? 'bg-cyan-500 text-slate-950'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                1. QR de la Mini App
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setQrTargetMode('whatsapp');
+                  setQrSaveNotice('');
+                }}
+                className={`py-2 px-3 rounded-xl text-xs font-extrabold cursor-pointer transition-colors ${
+                  qrTargetMode === 'whatsapp'
+                    ? 'bg-emerald-400 text-slate-950'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                2. QR a WhatsApp
+              </button>
+            </div>
+
+            {/* Imagen QR grande lista para mantener presionada en iPhone/Android o descargar */}
+            <div className="mx-auto w-56 h-56 sm:w-64 sm:h-64 rounded-3xl bg-white p-3.5 shadow-xl flex items-center justify-center">
+              <img
+                src={activeSaveQrUrl}
+                alt="Código QR NEXO DIGITAL MEXICALI"
+                className="w-full h-full object-contain rounded-xl select-auto"
+              />
+            </div>
+
+            {/* Sección: Links Profesionales Cortos Listos para Anuncios (Facebook / Instagram / TikTok / WhatsApp) */}
+            <div className="rounded-2xl bg-slate-950/90 border border-cyan-500/35 p-3.5 text-left space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-mono font-extrabold text-cyan-300 uppercase">
+                  🔗 LINKS PROFESIONALES ACTIVOS PARA ANUNCIOS
+                </span>
+                <span className="text-[10px] font-mono text-emerald-300 font-bold">
+                  ● REDIRECCIÓN ACTIVA
+                </span>
+              </div>
+
+              <div className="space-y-1.5">
+                {[
+                  {
+                    label: 'Link Principal Marca',
+                    url: 'https://is.gd/nexodigitalmexicali',
+                  },
+                  {
+                    label: 'Link Corto MXL',
+                    url: 'https://is.gd/nexodigitalmxl',
+                  },
+                ].map((item) => (
+                  <div
+                    key={item.url}
+                    className="flex items-center justify-between gap-2 rounded-xl bg-slate-900/90 border border-slate-800 px-3 py-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-[10px] text-slate-400 font-mono">
+                        {item.label}
+                      </div>
+                      <div className="text-xs font-mono font-bold text-white truncate">
+                        {item.url}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedAdLink(item.url);
+                        void handleCopyAdLink(item.url);
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 text-[11px] font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                    >
+                      {copiedAdLink === item.url ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-emerald-300" />
+                          <span>Copiado</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" />
+                          <span>Copiar</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              {/* Crear otro alias personalizado en 1 clic */}
+              <form
+                onSubmit={handleCreateCustomAdLink}
+                className="flex items-center gap-1.5 pt-1"
+              >
+                <input
+                  type="text"
+                  value={customSlugInput}
+                  onChange={(e) => setCustomSlugInput(e.target.value)}
+                  placeholder="Crear otro alias (ej. promonexomxl)"
+                  className="flex-1 rounded-xl bg-black border border-slate-700 px-2.5 py-1.5 text-xs font-mono text-white placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={isCreatingAdLink}
+                  className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-white shrink-0 cursor-pointer disabled:opacity-50"
+                >
+                  {isCreatingAdLink ? 'Creando...' : 'Crear Link'}
+                </button>
+              </form>
+            </div>
+
+            <div className="rounded-2xl bg-cyan-500/10 border border-cyan-400/30 p-2.5 text-xs text-cyan-100 leading-relaxed">
+              📱 <strong>Guardar QR en iPhone o Android:</strong> Toca el botón dorado o{' '}
+              <strong>mantén presionado tu dedo 1 segundo sobre el QR blanco</strong> y elige{' '}
+              <strong>&ldquo;Guardar en Fotos&rdquo;</strong>.
+            </div>
+
+            {qrSaveNotice && (
+              <div className="rounded-xl bg-emerald-500/15 border border-emerald-400/40 p-2.5 text-xs text-emerald-200 font-semibold">
+                {qrSaveNotice}
+              </div>
+            )}
+
+            <div className="space-y-2 pt-1">
+              <button
+                type="button"
+                onClick={() =>
+                  void handleSaveOrShareQrToPhone(
+                    activeSaveQrUrl,
+                    qrTargetMode === 'app'
+                      ? 'qr-nexo-digital-mexicali.png'
+                      : 'qr-whatsapp-nexo-mexicali.png'
+                  )
+                }
+                className="w-full py-3 px-4 rounded-2xl nexo-gold-cta text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer shadow-lg"
+              >
+                <Share2 className="h-4 w-4" />
+                <span>Guardar en Fotos / Compartir QR (PNG HD)</span>
+              </button>
+
+              <a
+                href="/qr-nexo-digital-mexicali.png"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full py-2 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-cyan-200 inline-flex items-center justify-center gap-1.5"
+              >
+                <Download className="h-3.5 w-3.5 text-cyan-300" />
+                <span>Abrir Imagen QR Sola en Pantalla Completa</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 };

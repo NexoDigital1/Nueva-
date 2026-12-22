@@ -34,6 +34,12 @@ import type {
   NexoToolExecutionRecord,
 } from '../types/nexoSalesAgent.ts';
 import { VoiceDictationButton } from './VoiceDictationButton.tsx';
+import {
+  generateProposal,
+  LeadProposalInput,
+  NexoStructuredPdfProposal,
+} from '../utils/generateProposal.ts';
+import { ProposalPdfPreviewModal } from './ProposalPdfPreviewModal.tsx';
 
 interface NexoSalesAgentConsoleProps {
   officialWhatsapp?: string;
@@ -67,6 +73,7 @@ interface QuickCustomerSituationCard {
   everydaySubtitle: string;
   badgeText: string;
   iconType: 'workshop' | 'restaurant' | 'store' | 'social' | 'custom';
+  imageUrl: string;
   promptToSend: string;
 }
 
@@ -78,6 +85,7 @@ const CUSTOMER_EASY_SITUATIONS: QuickCustomerSituationCard[] = [
     everydaySubtitle: '“No tengo página web y quiero que me lleguen más clientes”',
     badgeText: 'Caso A · Sin presencia digital',
     iconType: 'workshop',
+    imageUrl: '/images/auto_ac_service_mexicali_1794721058955.webp',
     promptToSend:
       'Tengo un taller mecánico en Mexicali y no tengo presencia digital. Solo me llegan clientes que pasan por la calle y quiero atraer más autos para afinaciones, frenos y aire acondicionado.',
   },
@@ -88,6 +96,7 @@ const CUSTOMER_EASY_SITUATIONS: QuickCustomerSituationCard[] = [
     everydaySubtitle: '“Quiero recibir más pedidos sin pagar 30% a apps de reparto”',
     badgeText: 'Caso B · Aumentar pedidos',
     iconType: 'restaurant',
+    imageUrl: '/images/nexo_gastronomy_pickup_mxl_1794725333268.webp',
     promptToSend:
       'Tengo un restaurante en Mexicali y quiero aumentar mis pedidos a domicilio y para recoger sin que las aplicaciones de reparto se queden con el 30% de comisión ni perder tiempo contestando el menú uno por uno.',
   },
@@ -98,6 +107,7 @@ const CUSTOMER_EASY_SITUATIONS: QuickCustomerSituationCard[] = [
     everydaySubtitle: '“Necesito un catálogo digital y controlar mis productos”',
     badgeText: 'Caso C · Catálogo + Inventario',
     iconType: 'store',
+    imageUrl: '/images/floreria_luxury_hatbox_roses_1794721061981.webp',
     promptToSend:
       'Tengo una tienda en Mexicali y necesito un catálogo digital con control de productos donde pueda actualizar precios, pausar agotados y recibir los pedidos armados directo en mi WhatsApp.',
   },
@@ -108,6 +118,7 @@ const CUSTOMER_EASY_SITUATIONS: QuickCustomerSituationCard[] = [
     everydaySubtitle: '“La gente solo da like o pregunta precio, pero casi no compran”',
     badgeText: 'Caso D · Convertir seguidores',
     iconType: 'social',
+    imageUrl: '/images/hero_mexicali_owner_scene1_1794722862476.webp',
     promptToSend:
       'Mi negocio en Mexicali ya tiene redes sociales activas en Facebook e Instagram, pero solo me preguntan "precio" o dan like y no consigo que se conviertan en clientes reales.',
   },
@@ -252,6 +263,75 @@ export const NexoSalesAgentConsole: React.FC<NexoSalesAgentConsoleProps> = ({
   >(null);
   const [selectedScenarioDetail, setSelectedScenarioDetail] =
     useState<NexoMandatoryScenarioId>('A');
+  const [pdfProposalPreview, setPdfProposalPreview] =
+    useState<NexoStructuredPdfProposal | null>(null);
+  const [isGeneratingPdfProposal, setIsGeneratingPdfProposal] = useState(false);
+
+  const handleOpenPdfProposalPreview = useCallback(
+    async (overrideLead?: LeadProposalInput) => {
+      setIsGeneratingPdfProposal(true);
+      setErrorBanner(null);
+      try {
+        const leadInput: LeadProposalInput = {
+          businessId: overrideLead?.businessId || memory?.businessId || activeBusinessId,
+          businessName:
+            overrideLead?.businessName ||
+            memory?.businessName ||
+            memory?.latestProposal?.businessName ||
+            'Comercio Asociado en Mexicali',
+          contactName:
+            overrideLead?.contactName ||
+            memory?.contactName ||
+            'Propietario / Dirección Comercial',
+          businessType:
+            overrideLead?.businessType ||
+            memory?.businessType ||
+            memory?.latestProposal?.businessType ||
+            'Comercio y Servicios en Mexicali',
+          productsOrServices:
+            overrideLead?.productsOrServices ||
+            memory?.recommendedModules?.join(', ') ||
+            memory?.businessType ||
+            'Catálogo Digital y Automatización WhatsApp',
+          phoneOrWhatsapp:
+            overrideLead?.phoneOrWhatsapp ||
+            memory?.phoneOrWhatsapp ||
+            '686 281 3710',
+          interestedSolution:
+            overrideLead?.interestedSolution ||
+            memory?.recommendedPackage ||
+            memory?.latestProposal?.recommendedPackageName ||
+            'Paquete NEXO NEGOCIO EN CRECIMIENTO',
+          needDescription:
+            overrideLead?.needDescription ||
+            memory?.primaryGoal ||
+            memory?.latestAnalysis?.recommendedArchitectureSummary ||
+            'Implementar Mini App Comercial iOS 27, Catálogo Editable y Placa NFC en Mexicali.',
+          currentDigitalPresence:
+            overrideLead?.currentDigitalPresence ||
+            memory?.currentDigitalPresence ||
+            '',
+        };
+        const generated = await generateProposal(leadInput);
+        setPdfProposalPreview(generated);
+        if (generated.memory) {
+          setMemory(generated.memory);
+        }
+        if (generated.objectives) {
+          setObjectives(generated.objectives);
+        }
+      } catch (err) {
+        setErrorBanner(
+          err instanceof Error
+            ? err.message
+            : 'No se pudo generar la vista previa PDF de la propuesta.'
+        );
+      } finally {
+        setIsGeneratingPdfProposal(false);
+      }
+    },
+    [activeBusinessId, memory]
+  );
 
   const chatContainerRef = useRef<HTMLDivElement | null>(null);
 
@@ -799,39 +879,52 @@ export const NexoSalesAgentConsole: React.FC<NexoSalesAgentConsoleProps> = ({
                       setActiveBusinessId(item.businessId);
                       void handleSendAgentTurn(item.promptToSend, item.businessId);
                     }}
-                    className={`rounded-xl p-4 text-left border transition-all cursor-pointer flex flex-col justify-between group ${
+                    className={`rounded-2xl overflow-hidden text-left border transition-all cursor-pointer flex flex-col justify-between group ${
                       isSelected
-                        ? 'bg-cyan-950/50 border-cyan-400 shadow-[0_0_25px_rgba(34,211,238,0.15)]'
+                        ? 'bg-cyan-950/50 border-cyan-400 shadow-[0_0_25px_rgba(34,211,238,0.18)]'
                         : 'bg-slate-900/90 hover:bg-slate-900 border-slate-800 hover:border-cyan-500/40'
                     }`}
                   >
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="px-2 py-0.5 rounded-md bg-cyan-500/15 border border-cyan-400/30 text-[10px] font-semibold text-cyan-300">
-                          {item.badgeText}
-                        </span>
-                        {item.iconType === 'workshop' && (
-                          <Wrench className="h-4 w-4 text-cyan-400" />
-                        )}
-                        {item.iconType === 'restaurant' && (
-                          <Utensils className="h-4 w-4 text-amber-400" />
-                        )}
-                        {item.iconType === 'store' && (
-                          <Store className="h-4 w-4 text-emerald-400" />
-                        )}
-                        {item.iconType === 'social' && (
-                          <TrendingUp className="h-4 w-4 text-sky-400" />
-                        )}
+                    <div>
+                      <div className="relative h-28 w-full overflow-hidden">
+                        <img
+                          src={item.imageUrl}
+                          alt={item.title}
+                          loading="lazy"
+                          className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
+                        <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
+                          <span className="px-2 py-0.5 rounded-md bg-slate-950/85 backdrop-blur-xs border border-cyan-400/40 text-[10px] font-semibold text-cyan-300">
+                            {item.badgeText}
+                          </span>
+                          <span className="h-7 w-7 rounded-lg bg-slate-950/80 border border-white/15 flex items-center justify-center">
+                            {item.iconType === 'workshop' && (
+                              <Wrench className="h-3.5 w-3.5 text-cyan-400" />
+                            )}
+                            {item.iconType === 'restaurant' && (
+                              <Utensils className="h-3.5 w-3.5 text-amber-400" />
+                            )}
+                            {item.iconType === 'store' && (
+                              <Store className="h-3.5 w-3.5 text-emerald-400" />
+                            )}
+                            {item.iconType === 'social' && (
+                              <TrendingUp className="h-3.5 w-3.5 text-sky-400" />
+                            )}
+                          </span>
+                        </div>
                       </div>
-                      <div className="font-display text-sm font-bold text-white group-hover:text-cyan-300">
-                        {item.title}
+                      <div className="p-3.5 space-y-1.5">
+                        <div className="font-display text-sm font-bold text-white group-hover:text-cyan-300">
+                          {item.title}
+                        </div>
+                        <p className="text-xs text-slate-300 leading-relaxed">
+                          {item.everydaySubtitle}
+                        </p>
                       </div>
-                      <p className="text-xs text-slate-300 leading-relaxed">
-                        {item.everydaySubtitle}
-                      </p>
                     </div>
 
-                    <div className="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-xs font-semibold text-cyan-300">
+                    <div className="px-3.5 pb-3 pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs font-semibold text-cyan-300">
                       <span>Ver solución y precio</span>
                       <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
                     </div>
@@ -1092,23 +1185,39 @@ export const NexoSalesAgentConsole: React.FC<NexoSalesAgentConsoleProps> = ({
                     ))}
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const prop = memory.latestProposal!;
-                      onApplySummaryToLeadForm({
-                        businessType: `${prop.businessName} (${prop.businessType})`,
-                        interestedSolution: prop.recommendedPackageName,
-                        needDescription: `Propuesta ${prop.proposalId}: ${prop.includedServices
-                          .map((s) => s.title)
-                          .join(' + ')}. ${prop.estimatedRoiMexicali}`,
-                      });
-                    }}
-                    className="w-full px-4 py-3.5 rounded-xl bg-gradient-to-r from-[#0284C7] to-cyan-600 hover:from-[#0369A1] hover:to-cyan-500 text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-all shadow-md"
-                  >
-                    <ClipboardCheck className="h-4 w-4" />
-                    <span>Me interesa esta propuesta · Continuar</span>
-                  </button>
+                  <div className="space-y-2.5">
+                    <button
+                      type="button"
+                      disabled={isGeneratingPdfProposal}
+                      onClick={() => void handleOpenPdfProposalPreview()}
+                      className="w-full px-4 py-3 rounded-xl bg-slate-950 hover:bg-slate-900 border border-cyan-400/60 text-cyan-200 hover:text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-all shadow-sm"
+                    >
+                      <FileText className="h-4 w-4 text-cyan-400" />
+                      <span>
+                        {isGeneratingPdfProposal
+                          ? 'Generando Propuesta Comercial PDF...'
+                          : 'Vista Previa y Descarga de Propuesta PDF'}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const prop = memory.latestProposal!;
+                        onApplySummaryToLeadForm({
+                          businessType: `${prop.businessName} (${prop.businessType})`,
+                          interestedSolution: prop.recommendedPackageName,
+                          needDescription: `Propuesta ${prop.proposalId}: ${prop.includedServices
+                            .map((s) => s.title)
+                            .join(' + ')}. ${prop.estimatedRoiMexicali}`,
+                        });
+                      }}
+                      className="w-full px-4 py-3.5 rounded-xl bg-gradient-to-r from-[#0284C7] to-cyan-600 hover:from-[#0369A1] hover:to-cyan-500 text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-all shadow-md"
+                    >
+                      <ClipboardCheck className="h-4 w-4" />
+                      <span>Me interesa esta propuesta · Continuar</span>
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <div className="rounded-2xl bg-slate-900/90 border border-slate-800 p-6 space-y-4">
@@ -1420,6 +1529,24 @@ export const NexoSalesAgentConsole: React.FC<NexoSalesAgentConsoleProps> = ({
                       {activeScenarioReport.objectivesCompleted.length}/8 objetivos
                     </div>
                   </div>
+                  <button
+                    type="button"
+                    disabled={isGeneratingPdfProposal}
+                    onClick={() =>
+                      void handleOpenPdfProposalPreview({
+                        businessId: activeScenarioReport.businessId,
+                        businessName: activeScenarioReport.analysis.businessName,
+                        businessType: activeScenarioReport.analysis.businessType,
+                        interestedSolution:
+                          activeScenarioReport.proposal.recommendedPackageName,
+                        needDescription: activeScenarioReport.clientPrompt,
+                      })
+                    }
+                    className="w-full mt-2 px-3 py-2 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <FileText className="h-3.5 w-3.5" />
+                    <span>Ver Propuesta PDF de este Escenario</span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -1585,12 +1712,40 @@ export const NexoSalesAgentConsole: React.FC<NexoSalesAgentConsoleProps> = ({
                       {countInSession} llamadas
                     </span>
                   </div>
+                  {tool.name === 'generateProposal' && (
+                    <button
+                      type="button"
+                      disabled={isGeneratingPdfProposal}
+                      onClick={() => void handleOpenPdfProposalPreview()}
+                      className="w-full mt-2 px-3 py-2 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 text-xs font-mono font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                      <FileText className="h-3.5 w-3.5 text-cyan-300" />
+                      <span>Ejecutar generateProposal() → Vista Previa PDF</span>
+                    </button>
+                  )}
                 </div>
               );
             })}
           </div>
         </div>
       )}
+
+      {/* Modal de Vista Previa Estructurada de Propuesta Comercial PDF */}
+      <ProposalPdfPreviewModal
+        isOpen={Boolean(pdfProposalPreview)}
+        proposalData={pdfProposalPreview}
+        onClose={() => setPdfProposalPreview(null)}
+        onSelectProposalForLeadForm={(propData) => {
+          onApplySummaryToLeadForm({
+            businessType: `${propData.client.businessName} (${propData.client.businessType})`,
+            interestedSolution: propData.proposal.recommendedPackageName,
+            needDescription: `Propuesta PDF ${propData.proposalId}: ${propData.proposal.includedServices
+              .map((s) => s.title)
+              .join(' + ')}. ${propData.proposal.estimatedRoiMexicali}`,
+          });
+        }}
+      />
     </div>
   );
 };
+

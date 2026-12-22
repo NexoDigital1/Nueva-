@@ -657,7 +657,7 @@ export const MobileFullExperienceView: React.FC<
                             <div className="text-[10px] text-[#CBD5E1]">
                               {selectedDemo
                                 ? `${selectedDemo.catalog.length} opciones`
-                                : '12 servicios'}
+                                : '14 servicios'}
                             </div>
                           </button>
 

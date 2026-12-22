@@ -28,10 +28,7 @@ export const DemoImageSlider: React.FC<DemoImageSliderProps> = ({
 }) => {
   const prefersReducedMotion = useReducedMotion();
   const sliderContainerRef = useRef<HTMLDivElement | null>(null);
-  const [isInViewport, setIsInViewport] = useState<boolean>(
-    variant === 'modal' ||
-      (typeof window !== 'undefined' && !('IntersectionObserver' in window))
-  );
+  const [isInViewport] = useState<boolean>(true);
 
   // Construimos las diapositivas combinando la galería enriquecida de Mexicali o generando desde el catálogo
   const slides: DemoGalleryWorkItem[] =
@@ -62,43 +59,19 @@ export const DemoImageSlider: React.FC<DemoImageSliderProps> = ({
   const [direction, setDirection] = useState<1 | -1>(1);
   const [isPaused, setIsPaused] = useState(false);
 
-  // IntersectionObserver para diferir la carga de imágenes del slider hasta entrar en el viewport
-  useEffect(() => {
-    if (variant === 'modal' || isInViewport) return;
-    const node = sliderContainerRef.current;
-    if (!node || typeof window === 'undefined' || !('IntersectionObserver' in window)) {
-      setIsInViewport(true);
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setIsInViewport(true);
-            observer.disconnect();
-            break;
-          }
-        }
-      },
-      {
-        rootMargin: '220px 0px',
-        threshold: 0.05,
-      }
-    );
-
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [variant, isInViewport]);
-
   // Reiniciar índice al cambiar de comercio demostrativo
   useEffect(() => {
     setCurrentIndex(0);
   }, [demo.id]);
 
-  // Auto-avance suave cuando está visible en el viewport, no está en pausa ni con movimiento reducido
+  // Auto-avance solo en la vista modal abierta para evitar 7 timers simultáneos durante el scroll móvil
   useEffect(() => {
-    if (!isInViewport || isPaused || prefersReducedMotion || slides.length <= 1) {
+    if (
+      variant !== 'modal' ||
+      isPaused ||
+      prefersReducedMotion ||
+      slides.length <= 1
+    ) {
       return;
     }
     const timer = window.setInterval(() => {
@@ -106,7 +79,7 @@ export const DemoImageSlider: React.FC<DemoImageSliderProps> = ({
       setCurrentIndex((prev) => (prev + 1) % slides.length);
     }, autoPlayMs);
     return () => window.clearInterval(timer);
-  }, [isInViewport, isPaused, prefersReducedMotion, slides.length, autoPlayMs]);
+  }, [variant, isPaused, prefersReducedMotion, slides.length, autoPlayMs]);
 
   const safeIndex = currentIndex % slides.length;
   const activeSlide = slides[safeIndex] || slides[0];

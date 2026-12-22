@@ -1,16 +1,18 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Check,
   Film,
   Link2,
   Maximize2,
+  Minimize2,
   Pause,
   Play,
   RotateCcw,
   Upload,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { createSectionRevealVariants } from '../utils/motionVariants.ts';
@@ -30,47 +32,55 @@ interface VideoSceneItem {
   id: string;
   code: string;
   timeRange: string;
+  startTime: number;
   title: string;
   description: string;
   tag: string;
 }
 
+const DEFAULT_ILLUSTRATIVE_VIDEO_URL =
+  '/assets/aistudio/Demostraci_n_e9f25915.mp4';
+
 const VIDEO_SERVICE_SCENES: VideoSceneItem[] = [
   {
     id: 'scene-1',
-    code: 'A + B',
-    timeRange: '00:00 – 00:05',
-    title: 'Mini App Comercial y Catálogo Interactivo',
+    code: 'C + I',
+    timeRange: '00:00 – 00:04',
+    startTime: 0,
+    title: 'Placa NFC + Código QR en Mostrador y Pick-Up 0% Comisión',
     description:
-      'El cliente abre en 2 segundos el catálogo del comercio desde su celular, filtra por categoría y revisa precios claros sin descargar aplicaciones.',
-    tag: 'Conversión Móvil',
+      'El cliente acerca su celular a la placa NEXO DIGITAL MEXICALI en mostrador y abre al instante tu Mini App visual sin PDFs pesados ni comisiones.',
+    tag: 'Mostrador a Celular',
   },
   {
     id: 'scene-2',
-    code: 'C + J',
-    timeRange: '00:05 – 00:10',
-    title: 'Escaneo NEXO CONNECT (QR + NFC) y Reseñas 5 Estrellas',
+    code: 'G + B',
+    timeRange: '00:04 – 00:08',
+    startTime: 4.5,
+    title: 'Experiencia Bilingüe (ES/EN) con Precios en Pesos y Dólares',
     description:
-      'En el mostrador o mesa del local en Mexicali, el cliente acerca su smartphone a la placa inteligente NFC para abrir el menú o calificar en Google Maps.',
-    tag: 'Físico a Digital',
+      'Clientes locales y visitantes de Calexico/Imperial Valley navegan tu catálogo interactivo en inglés o español con precios claros en MXN y USD y mapa GPS.',
+    tag: 'NEXO BORDERLESS',
   },
   {
     id: 'scene-3',
-    code: 'G + H',
-    timeRange: '00:10 – 00:15',
-    title: 'NEXO BORDERLESS (ES/EN + MXN/USD) y Agenda Express',
+    code: 'H + E',
+    timeRange: '00:08 – 00:11',
+    startTime: 8,
+    title: 'Citas y Pedidos Confirmados Directo a tu WhatsApp',
     description:
-      'Pacientes de Calexico/Imperial Valley y clientes locales cambian de idioma con un toque, consultan precios en dólares o pesos y agendan cita por WhatsApp.',
-    tag: 'Frontera y Citas',
+      'Talleres, clínicas y comercios reciben la orden o cita 100% estructurada en su WhatsApp oficial lista para confirmar, reagendar o cobrar en 1 toque.',
+    tag: 'Cierre en WhatsApp',
   },
   {
     id: 'scene-4',
-    code: 'I + F',
-    timeRange: '00:15 – 00:20',
-    title: 'Menú Pick-Up 0% Comisión, Automatización y NEXO AI',
+    code: 'A – N',
+    timeRange: '00:11 – 00:15',
+    startTime: 11,
+    title: 'NEXO DIGITAL MEXICALI · Tu Negocio Conectado',
     description:
-      'Pedidos listos para recoger en restaurante y atención inteligente 24/7 que responde dudas frecuentes y entrega el pedido desglosado al WhatsApp del negocio.',
-    tag: 'Ahorro y Escala',
+      'Todo tu ecosistema comercial (Gastronomía, Salud, Automotriz y Retail) conectado a WhatsApp con identidad premium y retorno de inversión inmediato.',
+    tag: 'Ecosistema Completo',
   },
 ];
 
@@ -102,8 +112,12 @@ export const VideoShowcaseSection: React.FC<VideoShowcaseSectionProps> = ({
   const prefersReducedMotion = useReducedMotion();
   const reveal = createSectionRevealVariants(prefersReducedMotion);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const fullscreenVideoRef = useRef<HTMLVideoElement | null>(null);
+  const playerContainerRef = useRef<HTMLDivElement | null>(null);
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [isMuted, setIsMuted] = useState<boolean>(true);
+  const [isFullscreenModalOpen, setIsFullscreenModalOpen] =
+    useState<boolean>(false);
   const [activeSceneId, setActiveSceneId] = useState<string>(
     VIDEO_SERVICE_SCENES[0].id
   );
@@ -114,13 +128,61 @@ export const VideoShowcaseSection: React.FC<VideoShowcaseSectionProps> = ({
   const [showUploadBox, setShowUploadBox] = useState<boolean>(true);
 
   const effectiveVideoUrl =
-    videoUrl?.trim() || '/src/assets/videos/mexicali_hero_loop.mp4';
+    videoUrl?.trim() &&
+    videoUrl.trim() !== '/src/assets/videos/mexicali_hero_loop.mp4'
+      ? videoUrl.trim()
+      : DEFAULT_ILLUSTRATIVE_VIDEO_URL;
   const embedUrl = getYoutubeEmbedUrl(effectiveVideoUrl);
 
+  const getActiveVideoElement = (): HTMLVideoElement | null => {
+    return isFullscreenModalOpen
+      ? fullscreenVideoRef.current
+      : videoRef.current;
+  };
+
+  // Pausar automáticamente el video cuando el usuario baja o sube a otra sección para que nunca se quede hablando solo
+  useEffect(() => {
+    const container = playerContainerRef.current;
+    if (!container || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        if (isFullscreenModalOpen) return;
+        const el = videoRef.current;
+        if (!el) return;
+        if (!entry.isIntersecting && !el.paused) {
+          el.pause();
+          setIsPlaying(false);
+        }
+      },
+      { threshold: 0.2 }
+    );
+
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [isFullscreenModalOpen]);
+
+  // Cerrar pantalla completa con tecla Escape
+  useEffect(() => {
+    if (!isFullscreenModalOpen) return;
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') {
+        handleCloseFullscreenModal();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
   const handleTogglePlay = () => {
-    const el = videoRef.current;
+    const el = getActiveVideoElement();
     if (!el) return;
-    if (el.paused) {
+    if (el.paused || el.ended) {
+      if (el.ended) {
+        el.currentTime = 0;
+      }
       el.play().catch(() => {});
       setIsPlaying(true);
     } else {
@@ -130,25 +192,112 @@ export const VideoShowcaseSection: React.FC<VideoShowcaseSectionProps> = ({
   };
 
   const handleToggleMute = () => {
-    const el = videoRef.current;
+    const el = getActiveVideoElement();
     if (!el) return;
-    el.muted = !el.muted;
-    setIsMuted(el.muted);
+    const nextMuted = !el.muted;
+    el.muted = nextMuted;
+    if (videoRef.current) videoRef.current.muted = nextMuted;
+    if (fullscreenVideoRef.current) fullscreenVideoRef.current.muted = nextMuted;
+    setIsMuted(nextMuted);
+    if (!nextMuted) {
+      if (el.ended || el.currentTime > 12) {
+        el.currentTime = 0;
+      }
+      el.play().catch(() => {});
+      setIsPlaying(true);
+    }
+  };
+
+  const handleSelectScene = (scene: VideoSceneItem) => {
+    setActiveSceneId(scene.id);
+    const el = getActiveVideoElement();
+    if (!el) return;
+    try {
+      el.currentTime = scene.startTime;
+      el.play().catch(() => {});
+      setIsPlaying(true);
+    } catch {
+      // Ignorar si aún no carga metadata
+    }
   };
 
   const handleRestart = () => {
-    const el = videoRef.current;
+    const el = getActiveVideoElement();
     if (!el) return;
     el.currentTime = 0;
     el.play().catch(() => {});
     setIsPlaying(true);
   };
 
-  const handleFullscreen = () => {
-    const el = videoRef.current;
+  const handleOpenFullscreen = () => {
+    const inlineEl = videoRef.current;
+    const currentTime = inlineEl ? inlineEl.currentTime : 0;
+    if (inlineEl && !inlineEl.paused) {
+      inlineEl.pause();
+    }
+
+    // Abrir siempre el Modo Cine a Pantalla Completa (funciona en iPhone, Android, PC e iframes sin bloqueos)
+    setIsFullscreenModalOpen(true);
+
+    window.setTimeout(() => {
+      const fsEl = fullscreenVideoRef.current;
+      if (fsEl) {
+        try {
+          fsEl.currentTime = currentTime;
+          fsEl.muted = isMuted;
+          fsEl.play().catch(() => {});
+          setIsPlaying(true);
+        } catch {
+          // continuar reproducción normal
+        }
+      }
+    }, 60);
+  };
+
+  const handleNativeDeviceFullscreen = () => {
+    const el = (getActiveVideoElement() || videoRef.current) as
+      | (HTMLVideoElement & {
+          webkitEnterFullscreen?: () => void;
+          webkitRequestFullscreen?: () => Promise<void>;
+        })
+      | null;
     if (!el) return;
-    if (el.requestFullscreen) {
+    if (typeof el.requestFullscreen === 'function') {
       el.requestFullscreen().catch(() => {});
+    } else if (typeof el.webkitRequestFullscreen === 'function') {
+      el.webkitRequestFullscreen().catch(() => {});
+    } else if (typeof el.webkitEnterFullscreen === 'function') {
+      try {
+        el.webkitEnterFullscreen();
+      } catch {
+        // fallback handled by modal
+      }
+    }
+  };
+
+  const handleCloseFullscreenModal = () => {
+    const fsEl = fullscreenVideoRef.current;
+    const currentTime = fsEl ? fsEl.currentTime : 0;
+    const wasPaused = fsEl ? fsEl.paused : true;
+    if (fsEl && !fsEl.paused) {
+      fsEl.pause();
+    }
+    setIsFullscreenModalOpen(false);
+
+    const inlineEl = videoRef.current;
+    if (inlineEl) {
+      try {
+        inlineEl.currentTime = currentTime;
+        inlineEl.muted = isMuted;
+        if (!wasPaused) {
+          inlineEl.play().catch(() => {});
+          setIsPlaying(true);
+        } else {
+          setIsPlaying(false);
+        }
+      } catch {
+        // ignorar
+      }
     }
   };
 
@@ -298,107 +447,133 @@ export const VideoShowcaseSection: React.FC<VideoShowcaseSectionProps> = ({
           </motion.div>
         </motion.div>
 
-        {/* Escenario principal: Reproductor de Video + Capítulos de Servicios */}
+        {/* Escenario principal: Reproductor de Video 100% despejado + Capítulos de Servicios */}
         <motion.div
           variants={reveal.staggerGrid}
           className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch"
         >
-          {/* Columna izquierda: Reproductor de Video + Cargador de Video MP4 / Enlace (Solo Admin) */}
+          {/* Columna izquierda: Reproductor sin botones encima + Barra de Controles Externa Debajo */}
           <motion.div
             variants={reveal.cardItem}
-            className="lg:col-span-7 flex flex-col justify-between gap-4 will-change-transform"
+            className="lg:col-span-7 flex flex-col justify-between gap-3 will-change-transform"
           >
-            <div className="relative rounded-3xl overflow-hidden bg-black border border-slate-800 shadow-2xl aspect-video group">
-              {embedUrl ? (
-                <iframe
-                  src={embedUrl}
-                  title={title}
-                  className="w-full h-full border-0"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-              ) : (
-                <>
+            <div
+              ref={playerContainerRef}
+              className="rounded-3xl overflow-hidden bg-slate-950 border border-slate-800 shadow-2xl flex flex-col"
+            >
+              {/* Barra superior FUERA del video para no tapar la imagen */}
+              <div className="px-4 py-2.5 bg-slate-950 border-b border-slate-800/90 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-mono font-semibold text-cyan-300">
+                  {isOwnerMode && localPreviewName
+                    ? `VIDEO ACTIVO: ${localPreviewName}`
+                    : 'NEXO DIGITAL SHOWCASE · MEXICALI'}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleOpenFullscreen}
+                  className="text-[11px] font-mono text-cyan-300 hover:text-white inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <Maximize2 className="h-3.5 w-3.5" />
+                  <span>Abrir en Pantalla Completa</span>
+                </button>
+              </div>
+
+              {/* Lienzo del Video 100% Limpio (0 botones encima del video) */}
+              <div className="relative w-full aspect-video bg-black">
+                {embedUrl ? (
+                  <iframe
+                    src={embedUrl}
+                    title={title}
+                    className="w-full h-full border-0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                    allowFullScreen
+                  />
+                ) : (
                   <video
                     ref={videoRef}
                     key={effectiveVideoUrl}
                     src={effectiveVideoUrl}
                     poster={posterUrl}
                     autoPlay
-                    loop
+                    loop={false}
                     muted={isMuted}
                     playsInline
+                    onClick={handleTogglePlay}
+                    onDoubleClick={handleOpenFullscreen}
                     onPlay={() => setIsPlaying(true)}
                     onPause={() => setIsPlaying(false)}
-                    className="w-full h-full object-cover"
+                    onEnded={() => setIsPlaying(false)}
+                    title="Toca para pausar o reproducir · Doble toque para pantalla completa"
+                    className="w-full h-full object-contain bg-black cursor-pointer"
                   />
+                )}
+              </div>
 
-                  {/* Etiqueta superior sobre el video */}
-                  <div className="absolute top-4 left-4 right-4 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-                    <span className="px-3 py-1 rounded-lg bg-slate-950/85 backdrop-blur-md border border-slate-700/80 text-[11px] font-mono text-cyan-300">
-                      {isOwnerMode && localPreviewName
-                        ? `VIDEO ACTIVO: ${localPreviewName}`
-                        : 'NEXO DIGITAL SHOWCASE · MEXICALI'}
-                    </span>
-                    <span className="px-2.5 py-1 rounded-lg bg-slate-950/85 backdrop-blur-md border border-slate-700/80 text-[11px] font-mono text-slate-300">
-                      EXPERIENCIA DEL CLIENTE
-                    </span>
-                  </div>
-
-                  {/* Controles inferiores del reproductor */}
-                  <div className="absolute bottom-0 inset-x-0 p-4 bg-gradient-to-t from-slate-950/95 via-slate-950/60 to-transparent flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={handleTogglePlay}
-                        className="px-3.5 py-2 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                      >
-                        {isPlaying ? (
-                          <>
-                            <Pause className="h-3.5 w-3.5" />
-                            <span>Pausar</span>
-                          </>
-                        ) : (
-                          <>
-                            <Play className="h-3.5 w-3.5" />
-                            <span>Reproducir</span>
-                          </>
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={handleToggleMute}
-                        className="p-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700 cursor-pointer transition-colors"
-                        title={isMuted ? 'Activar audio' : 'Silenciar audio'}
-                      >
-                        {isMuted ? (
-                          <VolumeX className="h-4 w-4 text-amber-400" />
-                        ) : (
-                          <Volume2 className="h-4 w-4 text-cyan-400" />
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={handleRestart}
-                        className="p-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700 cursor-pointer transition-colors"
-                        title="Reiniciar video"
-                      >
-                        <RotateCcw className="h-4 w-4" />
-                      </button>
-                    </div>
+              {/* Barra de Controles DEBAJO del video (nunca tapa el contenido del video) */}
+              {!embedUrl && (
+                <div className="p-3 sm:p-4 bg-slate-950 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleTogglePlay}
+                      className="px-3.5 py-2 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                      {isPlaying ? (
+                        <>
+                          <Pause className="h-3.5 w-3.5" />
+                          <span>Pausar</span>
+                        </>
+                      ) : (
+                        <>
+                          <Play className="h-3.5 w-3.5" />
+                          <span>Reproducir</span>
+                        </>
+                      )}
+                    </button>
 
                     <button
                       type="button"
-                      onClick={handleFullscreen}
-                      className="px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                      onClick={handleToggleMute}
+                      className={`px-3 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                        isMuted
+                          ? 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border-amber-400/50'
+                          : 'bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border-cyan-400/50'
+                      }`}
+                      title={isMuted ? 'Activar audio' : 'Silenciar audio'}
                     >
-                      <Maximize2 className="h-3.5 w-3.5" />
-                      <span>Pantalla completa</span>
+                      {isMuted ? (
+                        <>
+                          <VolumeX className="h-4 w-4 text-amber-400" />
+                          <span>Activar Audio</span>
+                        </>
+                      ) : (
+                        <>
+                          <Volume2 className="h-4 w-4 text-cyan-400" />
+                          <span>Audio Activo</span>
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleRestart}
+                      className="px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                      title="Reiniciar video desde 00:00"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      <span className="hidden sm:inline">Reiniciar</span>
                     </button>
                   </div>
-                </>
+
+                  <button
+                    type="button"
+                    onClick={handleOpenFullscreen}
+                    className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-cyan-300 hover:text-white border border-cyan-500/40 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <Maximize2 className="h-3.5 w-3.5" />
+                    <span>Pantalla completa</span>
+                  </button>
+                </div>
               )}
             </div>
 
@@ -492,7 +667,7 @@ export const VideoShowcaseSection: React.FC<VideoShowcaseSectionProps> = ({
                       variants={reveal.subtleItem}
                       key={scene.id}
                       type="button"
-                      onClick={() => setActiveSceneId(scene.id)}
+                      onClick={() => handleSelectScene(scene)}
                       className={`w-full text-left p-4 rounded-2xl border transition-all cursor-pointer space-y-1.5 ${
                         isSelected
                           ? 'bg-slate-950 border-cyan-500/60 shadow-md'
@@ -527,6 +702,141 @@ export const VideoShowcaseSection: React.FC<VideoShowcaseSectionProps> = ({
           </motion.div>
         </motion.div>
       </motion.div>
+
+      {/* Modal Modo Cine a Pantalla Completa (100% libre de controles encima del video) */}
+      {isFullscreenModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Reproductor de video a pantalla completa"
+          className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-xl flex flex-col justify-between p-2 sm:p-5"
+        >
+          {/* Barra superior fuera del video */}
+          <div className="mx-auto w-full max-w-6xl px-4 py-2.5 rounded-2xl bg-slate-950/95 border border-slate-800 flex items-center justify-between gap-3 shrink-0">
+            <div className="flex items-center gap-2 text-xs font-mono text-cyan-300 truncate">
+              <Film className="h-4 w-4 text-cyan-400 shrink-0" />
+              <span className="truncate">
+                NEXO DIGITAL MEXICALI · MODO PANTALLA COMPLETA
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleNativeDeviceFullscreen}
+                className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                title="Expandir en pantalla nativa del celular o monitor"
+              >
+                <Maximize2 className="h-3.5 w-3.5 text-cyan-400" />
+                <span className="hidden sm:inline">Pantalla Nativa</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCloseFullscreenModal}
+                className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <X className="h-4 w-4" />
+                <span>Salir de Pantalla Completa</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Área central del video 100% despejada sin ningún botón encima */}
+          <div className="my-2 flex-1 w-full max-w-6xl mx-auto flex items-center justify-center overflow-hidden rounded-2xl bg-black border border-slate-800/80">
+            {embedUrl ? (
+              <iframe
+                src={embedUrl}
+                title={title}
+                className="w-full h-full border-0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                allowFullScreen
+              />
+            ) : (
+              <video
+                ref={fullscreenVideoRef}
+                src={effectiveVideoUrl}
+                poster={posterUrl}
+                autoPlay
+                loop={false}
+                muted={isMuted}
+                playsInline
+                onClick={handleTogglePlay}
+                onPlay={() => setIsPlaying(true)}
+                onPause={() => setIsPlaying(false)}
+                onEnded={() => setIsPlaying(false)}
+                className="w-full h-full max-h-[76vh] object-contain bg-black cursor-pointer"
+              />
+            )}
+          </div>
+
+          {/* Barra inferior de controles fuera del video */}
+          {!embedUrl && (
+            <div className="mx-auto w-full max-w-6xl px-4 py-3 rounded-2xl bg-slate-950/95 border border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleTogglePlay}
+                  className="px-4 py-2 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  {isPlaying ? (
+                    <>
+                      <Pause className="h-4 w-4" />
+                      <span>Pausar</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play className="h-4 w-4" />
+                      <span>Reproducir</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleToggleMute}
+                  className={`px-3.5 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                    isMuted
+                      ? 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border-amber-400/50'
+                      : 'bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border-cyan-400/50'
+                  }`}
+                >
+                  {isMuted ? (
+                    <>
+                      <VolumeX className="h-4 w-4 text-amber-400" />
+                      <span>Activar Audio</span>
+                    </>
+                  ) : (
+                    <>
+                      <Volume2 className="h-4 w-4 text-cyan-400" />
+                      <span>Audio Activo</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleRestart}
+                  className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>Reiniciar</span>
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleCloseFullscreenModal}
+                className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <Minimize2 className="h-3.5 w-3.5 text-cyan-400" />
+                <span>Reducir reproductor</span>
+              </button>
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 };
+
