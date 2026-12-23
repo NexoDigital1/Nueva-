@@ -230,6 +230,9 @@ export const NexoOfficialQrModal: React.FC<NexoOfficialQrModalProps> = ({
   const [showUrlOnPrint, setShowUrlOnPrint] = useState(true);
   const [showWhatsappOnPrint, setShowWhatsappOnPrint] = useState(true);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [isDownloadingPng, setIsDownloadingPng] = useState(false);
+  const [downloadedPng, setDownloadedPng] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
 
   const whatsappDirectUrl = useMemo(() => {
     const phone = cleanWaDigits(officialWhatsapp);
@@ -280,6 +283,11 @@ export const NexoOfficialQrModal: React.FC<NexoOfficialQrModalProps> = ({
   }, [isOpen, resolvedTarget.valid, resolvedTarget.url]);
 
   useEffect(() => {
+    setDownloadedPng(false);
+    setDownloadError(null);
+  }, [mode, resolvedTarget.url, isOpen]);
+
+  useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -300,19 +308,29 @@ export const NexoOfficialQrModal: React.FC<NexoOfficialQrModalProps> = ({
   };
 
   const handleDownloadCleanPng = async () => {
-    if (!resolvedTarget.valid) return;
-    const dataUrl = await QRCode.toDataURL(resolvedTarget.url, {
-      width: 2000,
-      margin: 2,
-      errorCorrectionLevel: 'H',
-      color: { dark: '#060A14', light: '#FFFFFF' },
-    });
-    const a = document.createElement('a');
-    a.href = dataUrl;
-    a.download = `QR-OFICIAL-NEXO-${mode}.png`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    if (!resolvedTarget.valid || isDownloadingPng) return;
+    setIsDownloadingPng(true);
+    setDownloadError(null);
+    try {
+      const dataUrl = await QRCode.toDataURL(resolvedTarget.url, {
+        width: 2400,
+        margin: 4,
+        errorCorrectionLevel: 'H',
+        color: { dark: '#060A14', light: '#FFFFFF' },
+      });
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `QR-OFICIAL-NEXO-${mode}-2400px.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setDownloadedPng(true);
+      window.setTimeout(() => setDownloadedPng(false), 2200);
+    } catch {
+      setDownloadError('No se pudo generar el PNG en alta resolución. Inténtalo de nuevo.');
+    } finally {
+      setIsDownloadingPng(false);
+    }
   };
 
   const handleDownloadCleanSvg = async () => {
@@ -667,22 +685,42 @@ export const NexoOfficialQrModal: React.FC<NexoOfficialQrModalProps> = ({
                     <div className="space-y-2">
                       <button
                         type="button"
-                        disabled={!resolvedTarget.valid || !qrDataUrl}
-                        onClick={() => void handleDownloadCardPng()}
+                        disabled={!resolvedTarget.valid || !qrDataUrl || isDownloadingPng}
+                        onClick={() => void handleDownloadCleanPng()}
                         className="w-full h-11 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] disabled:opacity-45 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
                       >
-                        <Download className="h-4 w-4" />
-                        <span>Descargar tarjeta lista para compartir</span>
+                        {isDownloadingPng ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            <span>Generando PNG (2400px)…</span>
+                          </>
+                        ) : downloadedPng ? (
+                          <>
+                            <Check className="h-4 w-4 text-emerald-300" />
+                            <span>¡QR PNG descargado!</span>
+                          </>
+                        ) : (
+                          <>
+                            <Download className="h-4 w-4" />
+                            <span>Descargar QR PNG Alta Res. (2400px)</span>
+                          </>
+                        )}
                       </button>
+
+                      {downloadError && (
+                        <p className="text-[11px] text-rose-400 text-center" role="alert">
+                          {downloadError}
+                        </p>
+                      )}
 
                       <div className="grid grid-cols-3 gap-2">
                         <button
                           type="button"
-                          disabled={!resolvedTarget.valid}
-                          onClick={() => void handleDownloadCleanPng()}
+                          disabled={!resolvedTarget.valid || !qrDataUrl}
+                          onClick={() => void handleDownloadCardPng()}
                           className="h-9 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 disabled:opacity-45 text-xs font-semibold text-slate-200 cursor-pointer"
                         >
-                          PNG limpio
+                          Tarjeta PNG
                         </button>
                         <button
                           type="button"
@@ -940,6 +978,36 @@ export const NexoOfficialQrModal: React.FC<NexoOfficialQrModalProps> = ({
                             </>
                           )}
                         </button>
+
+                        <button
+                          type="button"
+                          disabled={!resolvedTarget.valid || !qrDataUrl || isDownloadingPng}
+                          onClick={() => void handleDownloadCleanPng()}
+                          className="w-full h-10 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 disabled:opacity-45 text-slate-100 text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                        >
+                          {isDownloadingPng ? (
+                            <>
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                              <span>Generando PNG (2400px)…</span>
+                            </>
+                          ) : downloadedPng ? (
+                            <>
+                              <Check className="h-4 w-4 text-emerald-400" />
+                              <span>¡QR PNG descargado!</span>
+                            </>
+                          ) : (
+                            <>
+                              <Download className="h-4 w-4" />
+                              <span>Descargar QR PNG Alta Res. (2400px)</span>
+                            </>
+                          )}
+                        </button>
+
+                        {downloadError && (
+                          <p className="text-[11px] text-rose-400 text-center" role="alert">
+                            {downloadError}
+                          </p>
+                        )}
 
                         <p className="text-[11px] text-slate-400 leading-relaxed text-center">
                           Consejo: imprime al <strong>100% de escala</strong> (sin &ldquo;ajustar a página&rdquo;) para respetar las medidas reales y el contraste del QR.
